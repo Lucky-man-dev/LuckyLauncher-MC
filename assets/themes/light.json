@@ -1,0 +1,12 @@
+{
+    "bg": "#f0f0f5",
+    "panel": "#ffffff",
+    "hover": "#e0e0e5",
+    "border": "#cccccc",
+    "text": "#000000",
+    "text_sec": "#666666",
+    "mint": "#2e9e6b",
+    "green": "#2e9e6b",
+    "card": "#ffffff",
+    "background": "home_bg_light.png"
+}

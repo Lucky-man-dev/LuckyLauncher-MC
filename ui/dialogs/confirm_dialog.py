@@ -1,0 +1,20 @@
+from PyQt5.QtWidgets import (QDialog, QVBoxLayout, QLabel, QHBoxLayout, QPushButton)
+
+class ConfirmDialog(QDialog):
+    def __init__(self, title, message, danger=False, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(title)
+        self.setFixedSize(440, 200)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setSpacing(14)
+        msg = QLabel(message)
+        msg.setWordWrap(True)
+        layout.addWidget(msg)
+        layout.addStretch()
+        row = QHBoxLayout()
+        row.addStretch()
+        cancel = QPushButton("Отмена"); cancel.clicked.connect(self.reject)
+        ok = QPushButton("Удалить" if danger else "OK"); ok.setObjectName("DangerBtn" if danger else "PrimaryGreen"); ok.clicked.connect(self.accept)
+        row.addWidget(cancel); row.addWidget(ok)
+        layout.addLayout(row)

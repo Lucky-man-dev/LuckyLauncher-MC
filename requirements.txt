@@ -1,0 +1,5 @@
+PyQt5>=5.15.0
+requests>=2.28.0
+nbtlib>=2.0.4
+pypdl>=1.4.0
+keyring

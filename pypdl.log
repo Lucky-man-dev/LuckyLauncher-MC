@@ -1,0 +1,697 @@
+11-11-26 19:57:54 - ERROR: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1322, in _wrap_create_connection
+    sock = await aiohappyeyeballs.start_connection(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 124, in start_connection
+    raise first_exception
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 75, in start_connection
+    sock = await _connect_sock(
+           ^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 210, in _connect_sock
+    await loop.sock_connect(sock, address)
+  File "C:\Program Files\Python314\Lib\asyncio\proactor_events.py", line 728, in sock_connect
+    return await self._proactor.connect(sock, address)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 804, in _poll
+    value = callback(transferred, key, ov)
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 600, in finish_connect
+    ov.getresult()
+    ~~~~~~~~~~~~^^
+OSError: [WinError 121] Превышен таймаут семафора
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 66, in enqueue_tasks
+    ) = await self._fetch_task_info(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        task.url, task.file_path, task.multisegment, **task.kwargs
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 135, in _fetch_task_info
+    metadata = await self._fetch_metadata(url, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 161, in _fetch_metadata
+    metadata = await extract_metadata(url, self._session, "head", **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\utils.py", line 353, in extract_metadata
+    async with getattr(session, method)(url, **kwargs) as resp:
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 1756, in __aenter__
+    self._resp: _RetType_co = await self._coro
+                              ^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 900, in _request
+    resp = await handler(req)
+           ^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 854, in _connect_and_send_request
+    conn = await self._connector.connect(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        req, traces=traces, timeout=real_timeout
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 665, in connect
+    proto = await self._create_connection(req, traces, timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1263, in _create_connection
+    _, proto = await self._create_direct_connection(req, traces, timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1641, in _create_direct_connection
+    raise last_exc
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1610, in _create_direct_connection
+    transp, proto = await self._wrap_create_connection(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1345, in _wrap_create_connection
+    raise client_error(req.connection_key, exc) from exc
+aiohttp.client_exceptions.ClientConnectorError: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
+11-11-26 20:10:51 - ERROR: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1322, in _wrap_create_connection
+    sock = await aiohappyeyeballs.start_connection(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 124, in start_connection
+    raise first_exception
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 75, in start_connection
+    sock = await _connect_sock(
+           ^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 210, in _connect_sock
+    await loop.sock_connect(sock, address)
+  File "C:\Program Files\Python314\Lib\asyncio\proactor_events.py", line 728, in sock_connect
+    return await self._proactor.connect(sock, address)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 804, in _poll
+    value = callback(transferred, key, ov)
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 600, in finish_connect
+    ov.getresult()
+    ~~~~~~~~~~~~^^
+OSError: [WinError 121] Превышен таймаут семафора
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 66, in enqueue_tasks
+    ) = await self._fetch_task_info(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        task.url, task.file_path, task.multisegment, **task.kwargs
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 135, in _fetch_task_info
+    metadata = await self._fetch_metadata(url, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 161, in _fetch_metadata
+    metadata = await extract_metadata(url, self._session, "head", **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\utils.py", line 353, in extract_metadata
+    async with getattr(session, method)(url, **kwargs) as resp:
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 1756, in __aenter__
+    self._resp: _RetType_co = await self._coro
+                              ^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 900, in _request
+    resp = await handler(req)
+           ^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 854, in _connect_and_send_request
+    conn = await self._connector.connect(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        req, traces=traces, timeout=real_timeout
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 665, in connect
+    proto = await self._create_connection(req, traces, timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1263, in _create_connection
+    _, proto = await self._create_direct_connection(req, traces, timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1641, in _create_direct_connection
+    raise last_exc
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1610, in _create_direct_connection
+    transp, proto = await self._wrap_create_connection(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1345, in _wrap_create_connection
+    raise client_error(req.connection_key, exc) from exc
+aiohttp.client_exceptions.ClientConnectorError: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
+11-11-26 20:20:02 - ERROR: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1322, in _wrap_create_connection
+    sock = await aiohappyeyeballs.start_connection(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 124, in start_connection
+    raise first_exception
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 75, in start_connection
+    sock = await _connect_sock(
+           ^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 210, in _connect_sock
+    await loop.sock_connect(sock, address)
+  File "C:\Program Files\Python314\Lib\asyncio\proactor_events.py", line 728, in sock_connect
+    return await self._proactor.connect(sock, address)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 804, in _poll
+    value = callback(transferred, key, ov)
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 600, in finish_connect
+    ov.getresult()
+    ~~~~~~~~~~~~^^
+OSError: [WinError 121] Превышен таймаут семафора
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 66, in enqueue_tasks
+    ) = await self._fetch_task_info(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        task.url, task.file_path, task.multisegment, **task.kwargs
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 135, in _fetch_task_info
+    metadata = await self._fetch_metadata(url, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 161, in _fetch_metadata
+    metadata = await extract_metadata(url, self._session, "head", **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\utils.py", line 353, in extract_metadata
+    async with getattr(session, method)(url, **kwargs) as resp:
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 1756, in __aenter__
+    self._resp: _RetType_co = await self._coro
+                              ^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 900, in _request
+    resp = await handler(req)
+           ^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 854, in _connect_and_send_request
+    conn = await self._connector.connect(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        req, traces=traces, timeout=real_timeout
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 665, in connect
+    proto = await self._create_connection(req, traces, timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1263, in _create_connection
+    _, proto = await self._create_direct_connection(req, traces, timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1641, in _create_direct_connection
+    raise last_exc
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1610, in _create_direct_connection
+    transp, proto = await self._wrap_create_connection(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1345, in _wrap_create_connection
+    raise client_error(req.connection_key, exc) from exc
+aiohttp.client_exceptions.ClientConnectorError: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
+11-11-26 20:20:39 - ERROR: [Errno 2] No such file or directory: 'C:\\Users\\lucky_man\\AppData\\Roaming\\.luckylauncher\\game\\libraries\\net\\neoforged\\neoforge\\21.1.265\\neoforge-21.1.265-universal.jar'
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\consumer.py", line 63, in process_tasks
+    await self._download(task)
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\consumer.py", line 112, in _download
+    await self._single_segment(url, file_path, speed_limit, **kwargs)
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\consumer.py", line 137, in _single_segment
+    await sd.worker(url, file_path, **kwargs)
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\downloader.py", line 39, in worker
+    await self.download(url, file_path, "wb", **kwargs)
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\downloader.py", line 22, in download
+    async with aiofiles.open(path, mode) as file:
+               ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiofiles\base.py", line 73, in __aenter__
+    return await self
+           ^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiofiles\base.py", line 69, in __await__
+    self._obj = yield from self._coro.__await__()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiofiles\threadpool\__init__.py", line 93, in _open
+    f = await loop.run_in_executor(executor, cb)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\concurrent\futures\thread.py", line 86, in run
+    result = ctx.run(self.task)
+  File "C:\Program Files\Python314\Lib\concurrent\futures\thread.py", line 73, in run
+    return fn(*args, **kwargs)
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\lucky_man\\AppData\\Roaming\\.luckylauncher\\game\\libraries\\net\\neoforged\\neoforge\\21.1.265\\neoforge-21.1.265-universal.jar'
+11-11-26 20:20:43 - ERROR: [Errno 2] No such file or directory: 'C:\\Users\\lucky_man\\AppData\\Roaming\\.luckylauncher\\game\\libraries\\net\\neoforged\\neoforge\\21.1.265\\neoforge-21.1.265-universal.jar'
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\consumer.py", line 63, in process_tasks
+    await self._download(task)
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\consumer.py", line 112, in _download
+    await self._single_segment(url, file_path, speed_limit, **kwargs)
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\consumer.py", line 137, in _single_segment
+    await sd.worker(url, file_path, **kwargs)
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\downloader.py", line 39, in worker
+    await self.download(url, file_path, "wb", **kwargs)
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\downloader.py", line 22, in download
+    async with aiofiles.open(path, mode) as file:
+               ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiofiles\base.py", line 73, in __aenter__
+    return await self
+           ^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiofiles\base.py", line 69, in __await__
+    self._obj = yield from self._coro.__await__()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiofiles\threadpool\__init__.py", line 93, in _open
+    f = await loop.run_in_executor(executor, cb)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\concurrent\futures\thread.py", line 86, in run
+    result = ctx.run(self.task)
+  File "C:\Program Files\Python314\Lib\concurrent\futures\thread.py", line 73, in run
+    return fn(*args, **kwargs)
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\lucky_man\\AppData\\Roaming\\.luckylauncher\\game\\libraries\\net\\neoforged\\neoforge\\21.1.265\\neoforge-21.1.265-universal.jar'
+11-11-26 20:20:46 - ERROR: [Errno 2] No such file or directory: 'C:\\Users\\lucky_man\\AppData\\Roaming\\.luckylauncher\\game\\libraries\\net\\neoforged\\neoforge\\21.1.265\\neoforge-21.1.265-universal.jar'
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\consumer.py", line 63, in process_tasks
+    await self._download(task)
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\consumer.py", line 112, in _download
+    await self._single_segment(url, file_path, speed_limit, **kwargs)
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\consumer.py", line 137, in _single_segment
+    await sd.worker(url, file_path, **kwargs)
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\downloader.py", line 39, in worker
+    await self.download(url, file_path, "wb", **kwargs)
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\downloader.py", line 22, in download
+    async with aiofiles.open(path, mode) as file:
+               ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiofiles\base.py", line 73, in __aenter__
+    return await self
+           ^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiofiles\base.py", line 69, in __await__
+    self._obj = yield from self._coro.__await__()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiofiles\threadpool\__init__.py", line 93, in _open
+    f = await loop.run_in_executor(executor, cb)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\concurrent\futures\thread.py", line 86, in run
+    result = ctx.run(self.task)
+  File "C:\Program Files\Python314\Lib\concurrent\futures\thread.py", line 73, in run
+    return fn(*args, **kwargs)
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\lucky_man\\AppData\\Roaming\\.luckylauncher\\game\\libraries\\net\\neoforged\\neoforge\\21.1.265\\neoforge-21.1.265-universal.jar'
+11-11-26 20:26:03 - ERROR: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1322, in _wrap_create_connection
+    sock = await aiohappyeyeballs.start_connection(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 124, in start_connection
+    raise first_exception
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 75, in start_connection
+    sock = await _connect_sock(
+           ^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 210, in _connect_sock
+    await loop.sock_connect(sock, address)
+  File "C:\Program Files\Python314\Lib\asyncio\proactor_events.py", line 728, in sock_connect
+    return await self._proactor.connect(sock, address)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 804, in _poll
+    value = callback(transferred, key, ov)
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 600, in finish_connect
+    ov.getresult()
+    ~~~~~~~~~~~~^^
+OSError: [WinError 121] Превышен таймаут семафора
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 66, in enqueue_tasks
+    ) = await self._fetch_task_info(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        task.url, task.file_path, task.multisegment, **task.kwargs
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 135, in _fetch_task_info
+    metadata = await self._fetch_metadata(url, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 161, in _fetch_metadata
+    metadata = await extract_metadata(url, self._session, "head", **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\utils.py", line 353, in extract_metadata
+    async with getattr(session, method)(url, **kwargs) as resp:
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 1756, in __aenter__
+    self._resp: _RetType_co = await self._coro
+                              ^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 900, in _request
+    resp = await handler(req)
+           ^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 854, in _connect_and_send_request
+    conn = await self._connector.connect(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        req, traces=traces, timeout=real_timeout
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 665, in connect
+    proto = await self._create_connection(req, traces, timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1263, in _create_connection
+    _, proto = await self._create_direct_connection(req, traces, timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1641, in _create_direct_connection
+    raise last_exc
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1610, in _create_direct_connection
+    transp, proto = await self._wrap_create_connection(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1345, in _wrap_create_connection
+    raise client_error(req.connection_key, exc) from exc
+aiohttp.client_exceptions.ClientConnectorError: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
+11-11-26 20:31:02 - ERROR: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1322, in _wrap_create_connection
+    sock = await aiohappyeyeballs.start_connection(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 124, in start_connection
+    raise first_exception
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 75, in start_connection
+    sock = await _connect_sock(
+           ^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 210, in _connect_sock
+    await loop.sock_connect(sock, address)
+  File "C:\Program Files\Python314\Lib\asyncio\proactor_events.py", line 728, in sock_connect
+    return await self._proactor.connect(sock, address)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 804, in _poll
+    value = callback(transferred, key, ov)
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 600, in finish_connect
+    ov.getresult()
+    ~~~~~~~~~~~~^^
+OSError: [WinError 121] Превышен таймаут семафора
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 66, in enqueue_tasks
+    ) = await self._fetch_task_info(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        task.url, task.file_path, task.multisegment, **task.kwargs
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 135, in _fetch_task_info
+    metadata = await self._fetch_metadata(url, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 161, in _fetch_metadata
+    metadata = await extract_metadata(url, self._session, "head", **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\utils.py", line 353, in extract_metadata
+    async with getattr(session, method)(url, **kwargs) as resp:
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 1756, in __aenter__
+    self._resp: _RetType_co = await self._coro
+                              ^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 900, in _request
+    resp = await handler(req)
+           ^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 854, in _connect_and_send_request
+    conn = await self._connector.connect(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        req, traces=traces, timeout=real_timeout
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 665, in connect
+    proto = await self._create_connection(req, traces, timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1263, in _create_connection
+    _, proto = await self._create_direct_connection(req, traces, timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1641, in _create_direct_connection
+    raise last_exc
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1610, in _create_direct_connection
+    transp, proto = await self._wrap_create_connection(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1345, in _wrap_create_connection
+    raise client_error(req.connection_key, exc) from exc
+aiohttp.client_exceptions.ClientConnectorError: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
+12-11-26 10:46:00 - ERROR: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1322, in _wrap_create_connection
+    sock = await aiohappyeyeballs.start_connection(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 124, in start_connection
+    raise first_exception
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 75, in start_connection
+    sock = await _connect_sock(
+           ^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 210, in _connect_sock
+    await loop.sock_connect(sock, address)
+  File "C:\Program Files\Python314\Lib\asyncio\proactor_events.py", line 728, in sock_connect
+    return await self._proactor.connect(sock, address)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 804, in _poll
+    value = callback(transferred, key, ov)
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 600, in finish_connect
+    ov.getresult()
+    ~~~~~~~~~~~~^^
+OSError: [WinError 121] Превышен таймаут семафора
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 66, in enqueue_tasks
+    ) = await self._fetch_task_info(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        task.url, task.file_path, task.multisegment, **task.kwargs
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 135, in _fetch_task_info
+    metadata = await self._fetch_metadata(url, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 161, in _fetch_metadata
+    metadata = await extract_metadata(url, self._session, "head", **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\utils.py", line 353, in extract_metadata
+    async with getattr(session, method)(url, **kwargs) as resp:
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 1756, in __aenter__
+    self._resp: _RetType_co = await self._coro
+                              ^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 900, in _request
+    resp = await handler(req)
+           ^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 854, in _connect_and_send_request
+    conn = await self._connector.connect(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        req, traces=traces, timeout=real_timeout
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 665, in connect
+    proto = await self._create_connection(req, traces, timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1263, in _create_connection
+    _, proto = await self._create_direct_connection(req, traces, timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1641, in _create_direct_connection
+    raise last_exc
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1610, in _create_direct_connection
+    transp, proto = await self._wrap_create_connection(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1345, in _wrap_create_connection
+    raise client_error(req.connection_key, exc) from exc
+aiohttp.client_exceptions.ClientConnectorError: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
+12-11-26 10:57:40 - ERROR: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1322, in _wrap_create_connection
+    sock = await aiohappyeyeballs.start_connection(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 124, in start_connection
+    raise first_exception
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 75, in start_connection
+    sock = await _connect_sock(
+           ^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 210, in _connect_sock
+    await loop.sock_connect(sock, address)
+  File "C:\Program Files\Python314\Lib\asyncio\proactor_events.py", line 728, in sock_connect
+    return await self._proactor.connect(sock, address)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 804, in _poll
+    value = callback(transferred, key, ov)
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 600, in finish_connect
+    ov.getresult()
+    ~~~~~~~~~~~~^^
+OSError: [WinError 121] Превышен таймаут семафора
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 66, in enqueue_tasks
+    ) = await self._fetch_task_info(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        task.url, task.file_path, task.multisegment, **task.kwargs
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 135, in _fetch_task_info
+    metadata = await self._fetch_metadata(url, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 161, in _fetch_metadata
+    metadata = await extract_metadata(url, self._session, "head", **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\utils.py", line 353, in extract_metadata
+    async with getattr(session, method)(url, **kwargs) as resp:
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 1756, in __aenter__
+    self._resp: _RetType_co = await self._coro
+                              ^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 900, in _request
+    resp = await handler(req)
+           ^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 854, in _connect_and_send_request
+    conn = await self._connector.connect(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        req, traces=traces, timeout=real_timeout
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 665, in connect
+    proto = await self._create_connection(req, traces, timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1263, in _create_connection
+    _, proto = await self._create_direct_connection(req, traces, timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1641, in _create_direct_connection
+    raise last_exc
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1610, in _create_direct_connection
+    transp, proto = await self._wrap_create_connection(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1345, in _wrap_create_connection
+    raise client_error(req.connection_key, exc) from exc
+aiohttp.client_exceptions.ClientConnectorError: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
+12-11-26 11:03:01 - ERROR: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1322, in _wrap_create_connection
+    sock = await aiohappyeyeballs.start_connection(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 124, in start_connection
+    raise first_exception
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 75, in start_connection
+    sock = await _connect_sock(
+           ^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohappyeyeballs\impl.py", line 210, in _connect_sock
+    await loop.sock_connect(sock, address)
+  File "C:\Program Files\Python314\Lib\asyncio\proactor_events.py", line 728, in sock_connect
+    return await self._proactor.connect(sock, address)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 804, in _poll
+    value = callback(transferred, key, ov)
+  File "C:\Program Files\Python314\Lib\asyncio\windows_events.py", line 600, in finish_connect
+    ov.getresult()
+    ~~~~~~~~~~~~^^
+OSError: [WinError 121] Превышен таймаут семафора
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 66, in enqueue_tasks
+    ) = await self._fetch_task_info(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        task.url, task.file_path, task.multisegment, **task.kwargs
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 135, in _fetch_task_info
+    metadata = await self._fetch_metadata(url, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\producer.py", line 161, in _fetch_metadata
+    metadata = await extract_metadata(url, self._session, "head", **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\pypdl\utils.py", line 353, in extract_metadata
+    async with getattr(session, method)(url, **kwargs) as resp:
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 1756, in __aenter__
+    self._resp: _RetType_co = await self._coro
+                              ^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 900, in _request
+    resp = await handler(req)
+           ^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\client.py", line 854, in _connect_and_send_request
+    conn = await self._connector.connect(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        req, traces=traces, timeout=real_timeout
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 665, in connect
+    proto = await self._create_connection(req, traces, timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1263, in _create_connection
+    _, proto = await self._create_direct_connection(req, traces, timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1641, in _create_direct_connection
+    raise last_exc
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1610, in _create_direct_connection
+    transp, proto = await self._wrap_create_connection(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "D:\programming\python\lucky_launcher_minecraft\.venv\Lib\site-packages\aiohttp\connector.py", line 1345, in _wrap_create_connection
+    raise client_error(req.connection_key, exc) from exc
+aiohttp.client_exceptions.ClientConnectorError: Cannot connect to host maven.neoforged.net:443 ssl:default [Превышен таймаут семафора]
