@@ -145,18 +145,42 @@ class ModLoaderManager:
         if loader_name == "forge":
             if not loader_version:
                 raise ValueError("Для Forge необходимо указать версию загрузчика")
+            expected_id = f"{mc_version}-{loader_name}-{loader_version}"
             url_official = f"{self.FORGE_MAVEN}/{mc_version}-{loader_version}/forge-{mc_version}-{loader_version}-installer.jar"
             url_mirror = f"https://bmclapi2.bangbang93.com/maven/net/minecraftforge/forge/{mc_version}-{loader_version}/forge-{mc_version}-{loader_version}-installer.jar"
         else:
             if not loader_version:
                 raise ValueError("Для NeoForge необходимо указать версию загрузчика")
+            expected_id = f"{loader_name}-{loader_version}"  # NeoForge: "neoforge-21.1.264"
             url_official = f"{self.NEOFORGE_MAVEN}/{loader_version}/neoforge-{loader_version}-installer.jar"
             url_mirror = f"https://bmclapi2.bangbang93.com/maven/net/neoforged/neoforge/{loader_version}/neoforge-{loader_version}-installer.jar"
 
+        # --- ПРОВЕРКА: уже установлен? ---
+        v_dir = self.versions_dir / expected_id
+        if (v_dir / f"{expected_id}.json").exists():
+            cb(f"{loader_name.capitalize()} {loader_version} уже установлен", 100)
+            return expected_id
+
+        # Если по точному expected_id нет, ищем по содержимому (на случай старых установок)
+        if self.versions_dir.exists():
+            for d in self.versions_dir.iterdir():
+                if d.is_dir() and loader_name in d.name.lower():
+                    json_file = d / f"{d.name}.json"
+                    if json_file.exists():
+                        try:
+                            with open(json_file, "r", encoding="utf-8") as f:
+                                data = json.load(f)
+                                if data.get("inheritsFrom") == mc_version:
+                                    # Нашли папку с правильным inheritsFrom
+                                    cb(f"{loader_name.capitalize()} {loader_version} уже установлен", 100)
+                                    return d.name
+                        except Exception:
+                            pass
+
+        # --- Скачивание и запуск инсталлятора ---
         installer_path = self.game_dir / f"{loader_name}-installer.jar"
-        
         cb(f"Скачивание инсталлятора {loader_name.capitalize()}...", 10)
-        
+
         try:
             dl = Pypdl(max_concurrent=1)
             dl.start(
@@ -179,39 +203,35 @@ class ModLoaderManager:
         self._pre_download_libraries(installer_path, cb)
 
         cb(f"Установка {loader_name.capitalize()} (запуск инсталлятора)...", 40)
-        
         java = self.jm.get_java_for_minecraft(mc_version, progress_cb=cb)
         if not java:
             raise RuntimeError("Java не найдена для запуска инсталлятора")
-            
+
         print(f"[INSTALLER] Используем Java: {java}")
         args = [java, "-jar", str(installer_path), "--installClient", str(self.game_dir)]
         installer_log = get_launcher_log(f"{loader_name}_installer_output.log")
-        
+
         try:
             with open(installer_log, "w", encoding="utf-8") as log_file:
                 process = subprocess.Popen(
-                    args, 
-                    stdout=subprocess.PIPE, 
-                    stderr=subprocess.STDOUT, 
+                    args,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
                     text=True,
                     cwd=str(self.game_dir)
                 )
-                
                 for line in process.stdout:
                     log_file.write(line)
                     log_file.flush()
                     if "Installing" in line or "Downloading" in line:
                         cb(line.strip(), 60)
-                
                 process.wait()
-                
+
                 if process.returncode != 0:
                     raise RuntimeError(
                         f"Инсталлятор {loader_name} завершился с ошибкой (код {process.returncode}).\n"
                         f"Подробности в файле: {installer_log.name}"
                     )
-                
         except Exception as e:
             raise RuntimeError(f"Ошибка при запуске инсталлятора: {e}")
         finally:
@@ -219,32 +239,27 @@ class ModLoaderManager:
                 installer_path.unlink()
 
         cb(f"Поиск установленной версии...", 90)
-        
-        expected_id = f"{mc_version}-{loader_name}-{loader_version}"
-        v_dir = self.versions_dir / expected_id
-        
-        if not v_dir.exists():
-            found_correct = False
-            if self.versions_dir.exists():
-                for d in self.versions_dir.iterdir():
-                    if d.is_dir() and loader_name in d.name.lower():
-                        json_file = d / f"{d.name}.json"
-                        if json_file.exists():
-                            try:
-                                with open(json_file, "r", encoding="utf-8") as f:
-                                    data = json.load(f)
-                                    if data.get("inheritsFrom") == mc_version:
-                                        v_dir = d
-                                        found_correct = True
-                                        break
-                            except Exception:
-                                pass
-                                
-            if not found_correct:
-                raise RuntimeError(f"Не удалось найти папку установленной версии {loader_name} для Minecraft {mc_version}")
 
-        cb(f"{loader_name.capitalize()} {loader_version} установлен", 100)
-        return v_dir.name
+        # --- Финальный поиск после установки ---
+        if (self.versions_dir / expected_id / f"{expected_id}.json").exists():
+            cb(f"{loader_name.capitalize()} {loader_version} установлен", 100)
+            return expected_id
+
+        if self.versions_dir.exists():
+            for d in self.versions_dir.iterdir():
+                if d.is_dir() and loader_name in d.name.lower():
+                    json_file = d / f"{d.name}.json"
+                    if json_file.exists():
+                        try:
+                            with open(json_file, "r", encoding="utf-8") as f:
+                                data = json.load(f)
+                                if data.get("inheritsFrom") == mc_version:
+                                    cb(f"{loader_name.capitalize()} {loader_version} установлен", 100)
+                                    return d.name
+                        except Exception:
+                            pass
+
+        raise RuntimeError(f"Не удалось найти папку установленной версии {loader_name} для Minecraft {mc_version}")
 
     def _pre_download_libraries(self, installer_path, cb):
         cb("Предварительное скачивание библиотек...", 25)

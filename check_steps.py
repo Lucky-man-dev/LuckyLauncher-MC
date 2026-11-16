@@ -48,10 +48,10 @@ checks = [
         ("version_manager.py: -javaagent", '"-javaagent:' in read("core/version_manager.py")),
     ]),
     ("Шаг 9", [
-        ("main_window.py: YggdrasilManager импорт", "from core.yggdrasil_manager import YggdrasilManager" in read("main_window.py")),
-        ("main_window.py: ensure_valid_session", "ensure_valid_session" in read("main_window.py")),
-        ("main_window.py: download_injector", "download_injector" in read("main_window.py")),
-        ("main_window.py: LaunchWorker.injector_path", "injector_path" in read("main_window.py")),
+        ("main_window.py: YggdrasilManager импорт", "from core.yggdrasil_manager import YggdrasilManager" in read("ui/main_window.py"),),
+        ("main_window.py: ensure_valid_session", "ensure_valid_session" in read("ui/main_window.py"),),
+        ("main_window.py: download_injector", "download_injector" in read("ui/main_window.py"),),
+        ("main_window.py: LaunchWorker.injector_path", "injector_path" in read("ui/main_window.py"),),
     ]),
     ("Шаг 10", [
         ("theme.py: SkinName стиль", "SkinName" in read("ui/theme.py")),

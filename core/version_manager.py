@@ -63,16 +63,16 @@ class VersionManager:
         vjson_path = vdir / f"{version_id}.json"
         if not vjson_path.exists():
             return False
-            
+
         with open(vjson_path, "r", encoding="utf-8") as f:
             vjson = json.load(f)
         asset_index = vjson.get("assetIndex")
-        
+
         if asset_index:
             idx_path = self.assets_dir / "indexes" / f"{asset_index['id']}.json"
             if not idx_path.exists():
                 return False
-                
+
         return True
 
     def install(self, version_id, progress_cb=None):
@@ -142,7 +142,7 @@ class VersionManager:
             nonlocal done, failed
             if self._cancel_requested:
                 return False
-                
+
             ok = self._download_one(item["url"], item["path"], item.get("size"))
             with lock:
                 done += 1
@@ -189,15 +189,16 @@ class VersionManager:
                     return False
         return False
 
-    def launch_fabric(self, version_id, fabric_loader_version, username, uuid, 
-                      memory=2048, java_path=None, progress_cb=None, game_dir_override=None, custom_jvm_args=None):
+    def launch_fabric(self, version_id, fabric_loader_version, username, uuid,
+                      memory=2048, java_path=None, progress_cb=None, game_dir_override=None, custom_jvm_args=None,
+                      auth_token="0", user_type="legacy", authlib_injector=None, api_url=None):
         self._cancel_requested = False
         cb = progress_cb or self.progress_cb
         cb("Подготовка Fabric...", 0)
-        
+
         fabric_meta_url = f"https://meta.fabricmc.net/v2/versions/loader/{version_id}/{fabric_loader_version}/profile/json"
         try:
-            r = _get_session().get(fabric_meta_url, timeout=30) 
+            r = _get_session().get(fabric_meta_url, timeout=30)
             r.raise_for_status()
             fabric_json = r.json()
         except Exception as e:
@@ -221,7 +222,7 @@ class VersionManager:
             base_url = lib.get("url", "https://maven.fabricmc.net/")
             if not base_url.endswith("/"): base_url += "/"
             libs_to_download.append({"url": f"{base_url}{path_str}{filename}", "path": lib_path})
-            
+
         if libs_to_download:
             cb("Загрузка библиотек Fabric...", 10)
             self._download_batch(libs_to_download, cb, base_pct=10, span_pct=20, label="Fabric библиотек")
@@ -245,17 +246,33 @@ class VersionManager:
 
         main_class = "net.fabricmc.loader.impl.launch.knot.KnotClient"
         args = [java, f"-Xmx{memory}M", f"-Xms{min(1024, memory)}M"]
-        
+
         if custom_jvm_args:
             args.extend(shlex.split(custom_jvm_args, posix=True))
-        
+
+        if authlib_injector and api_url:
+            args.append(f"-javaagent:{authlib_injector}={api_url}")
+
         natives_dir = vdir / "natives"; natives_dir.mkdir(exist_ok=True)
         args.extend([f"-Djava.library.path={natives_dir}", f"-Dorg.lwjgl.librarypath={natives_dir}", "-Dfabric.development=true", "-cp", classpath, main_class])
 
         game_args = self._build_game_args(vanilla_json)
         asset_index = vanilla_json.get("assetIndex", {}).get("id", "legacy")
-        replacements = {"${auth_player_name}": username, "${version_name}": f"{version_id}-fabric", "${game_directory}": str(target_game_dir), "${assets_root}": str(self.assets_dir), "${assets_index_name}": asset_index, "${auth_uuid}": uuid.replace("-", ""), "${auth_access_token}": "0", "${user_type}": "legacy", "${version_type}": "release", "${game_assets}": str(self.assets_dir), "${clientid}": "0", "${auth_xuid}": "0"}
-        
+        replacements = {
+            "${auth_player_name}": username,
+            "${version_name}": f"{version_id}-fabric",
+            "${game_directory}": str(target_game_dir),
+            "${assets_root}": str(self.assets_dir),
+            "${assets_index_name}": asset_index,
+            "${auth_uuid}": uuid.replace("-", ""),
+            "${auth_access_token}": auth_token,
+            "${user_type}": user_type,
+            "${version_type}": "release",
+            "${game_assets}": str(self.assets_dir),
+            "${clientid}": "0",
+            "${auth_xuid}": "0",
+        }
+
         final_game_args = []
         for arg in game_args:
             for k, v in replacements.items(): arg = arg.replace(k, v)
@@ -271,41 +288,41 @@ class VersionManager:
     def resolve_inheritance(self, version_id):
         v_dir = self.versions_dir / version_id
         json_path = v_dir / f"{version_id}.json"
-        
+
         if not json_path.exists():
             raise ValueError(f"JSON не найден: {json_path}")
-            
+
         with open(json_path, "r", encoding="utf-8") as f:
             child_json = json.load(f)
-            
+
         parent_id = child_json.get("inheritsFrom")
         if not parent_id:
-            return child_json 
-            
+            return child_json
+
         parent_json = self.resolve_inheritance(parent_id)
-        
-        merged = dict(parent_json) 
-        
+
+        merged = dict(parent_json)
+
         for key, value in child_json.items():
             if key != "libraries" and key != "arguments":
                 merged[key] = value
-                
+
         child_libs = child_json.get("libraries", [])
         parent_libs = parent_json.get("libraries", [])
-        
+
         merged_libs_dict = {}
         for lib in parent_libs:
             name = lib.get("name")
             if name:
                 merged_libs_dict[name] = lib
-                
+
         for lib in child_libs:
             name = lib.get("name")
             if name:
                 merged_libs_dict[name] = lib
-                
+
         merged["libraries"] = list(merged_libs_dict.values())
-        
+
         if "arguments" in child_json or "arguments" in parent_json:
             merged_args = {}
             for arg_type in ["game", "jvm"]:
@@ -313,10 +330,11 @@ class VersionManager:
                 parent_args = parent_json.get("arguments", {}).get(arg_type, [])
                 merged_args[arg_type] = child_args + parent_args
             merged["arguments"] = merged_args
-            
+
         return merged
-    
-    def launch(self, version_id, username, uuid, memory=2048, java_path=None, progress_cb=None, game_dir_override=None, custom_jvm_args=None):
+
+    def launch(self, version_id, username, uuid, memory=2048, java_path=None, progress_cb=None, game_dir_override=None, custom_jvm_args=None,
+               auth_token="0", user_type="legacy", authlib_injector=None, api_url=None):
         cb = progress_cb or self.progress_cb
         cb("Подготовка к запуску...", 0)
 
@@ -331,7 +349,7 @@ class VersionManager:
             raise RuntimeError(f"Ошибка чтения JSON версии {version_id}: {e}")
 
         cb("Поиск подходящей Java...", 5)
-        
+
         raw_json_path = vdir / f"{version_id}.json"
         base_mc_version = version_id
         if raw_json_path.exists():
@@ -357,15 +375,21 @@ class VersionManager:
         target_game_dir.mkdir(parents=True, exist_ok=True)
 
         cb("Сборка Classpath...", 10)
+
+        # Для Forge/NeoForge ванильный jar НЕ добавляем в classpath (дублирование пакетов)
+        loader_name = version_id.lower()
+        is_forge_like = ("forge" in loader_name) and ("neoforge" in loader_name or "forge" in loader_name)
         
-        client_jar = vjson.get("jar", base_mc_version)
-        jar_path = self.versions_dir / client_jar / f"{client_jar}.jar"
+        classpath_entries = []
         
-        if not jar_path.exists():
-            jar_path = self.versions_dir / version_id / f"{version_id}.jar"
-            
-        classpath_entries = [str(jar_path)]
-        
+        if not is_forge_like:
+            client_jar = vjson.get("jar", base_mc_version)
+            jar_path = self.versions_dir / client_jar / f"{client_jar}.jar"
+            if not jar_path.exists():
+                jar_path = self.versions_dir / version_id / f"{version_id}.jar"
+            if jar_path.exists():
+                classpath_entries.append(str(jar_path))
+
         for lib in vjson.get("libraries", []):
             if not self._lib_allowed(lib):
                 continue
@@ -389,7 +413,7 @@ class VersionManager:
             if not self._lib_allowed(lib):
                 continue
             natives = lib.get("downloads", {}).get("classifiers", {})
-            
+
             keys = []
             if sys.platform.startswith("win"):
                 keys = ["natives-windows", "natives-windows-64"]
@@ -403,7 +427,7 @@ class VersionManager:
                 keys = ["natives-linux"]
                 if "natives" in lib and "linux" in lib["natives"]:
                     keys.append(lib["natives"]["linux"].replace("${arch}", "64"))
-                
+
             for key in keys:
                 if key in natives:
                     jar = self.libraries_dir / natives[key]["path"]
@@ -422,10 +446,13 @@ class VersionManager:
                 main_class = "net.minecraft.client.main.Main"
 
         args = [java, f"-Xmx{memory}M", f"-Xms{min(1024, memory)}M"]
-        
+
         if custom_jvm_args:
             args.extend(shlex.split(custom_jvm_args, posix=True))
-        
+
+        if authlib_injector and api_url:
+            args.append(f"-javaagent:{authlib_injector}={api_url}")
+
         is_old = "minecraftArguments" in vjson
         if is_old:
             args.extend([
@@ -433,18 +460,18 @@ class VersionManager:
                 f"-Djava.library.path={natives_dir}",
                 "-Djava.util.Arrays.useLegacyMergeSort=true"
             ])
-        
+
         jvm_args = self._build_jvm_args(vjson, natives_dir, classpath, sep)
         args.extend(jvm_args)
-        
+
         if not jvm_args:
             args.extend(["-cp", classpath])
-            
+
         args.append(main_class)
 
         game_args = self._build_game_args(vjson)
         asset_index = vjson.get("assetIndex", {}).get("id", "legacy")
-        
+
         if "minecraftArguments" in vjson and "--userProperties" not in " ".join(game_args):
             game_args.extend(["--userProperties", "{}"])
 
@@ -459,12 +486,12 @@ class VersionManager:
             "${assets_root}": str(self.assets_dir),
             "${assets_index_name}": asset_index,
             "${auth_uuid}": uuid.replace("-", ""),
-            "${auth_access_token}": "0",
-            "${user_type}": "legacy",
+            "${auth_access_token}": auth_token,
+            "${user_type}": user_type,
             "${version_type}": "release",
             "${game_assets}": str(self.assets_dir),
         }
-        
+
         final_game_args = []
         for arg in game_args:
             for k, v in replacements.items():
@@ -472,15 +499,15 @@ class VersionManager:
             final_game_args.append(arg)
 
         args.extend(final_game_args)
-        
+
         cb("Запуск процесса Java (ожидание окна игры)...", 30)
         log_path = get_game_log(version_id)
         with open(log_path, "w", encoding="utf-8") as f:
-            proc = subprocess.Popen(args, cwd=str(target_game_dir), 
+            proc = subprocess.Popen(args, cwd=str(target_game_dir),
                                     stdout=f, stderr=subprocess.STDOUT)
-            
+
         return proc, log_path
-    
+
     def cancel(self):
         self._cancel_requested = True
 
@@ -489,7 +516,7 @@ class VersionManager:
         for lib in vjson.get("libraries", []):
             if not self._lib_allowed(lib):
                 continue
-                
+
             dl = lib.get("downloads", {}).get("artifact")
             if dl:
                 libs.append({
@@ -497,7 +524,7 @@ class VersionManager:
                     "path": self.libraries_dir / dl["path"],
                     "size": dl.get("size"),
                 })
-            
+
             natives = lib.get("downloads", {}).get("classifiers", {})
             keys = []
             if sys.platform.startswith("win"):
@@ -543,10 +570,10 @@ class VersionManager:
                 current = "linux"
             if os_name != current:
                 return False
-                
+
         if "features" in rule:
             return False
-            
+
         return True
 
     def _build_jvm_args(self, vjson, natives_dir, classpath, sep):
@@ -570,7 +597,7 @@ class VersionManager:
                     out.append(val)
                 else:
                     out.extend(val)
-                    
+
         for i, a in enumerate(out):
             a = a.replace("${natives_directory}", str(natives_dir))
             a = a.replace("${classpath}", classpath)
@@ -583,7 +610,7 @@ class VersionManager:
 
     def _build_game_args(self, vjson):
         out = []
-        
+
         game = vjson.get("arguments", {}).get("game")
         if game:
             for a in game:
@@ -602,9 +629,9 @@ class VersionManager:
                         out.append(val)
                     else:
                         out.extend(val)
-        
+
         mc_args = vjson.get("minecraftArguments", "")
         if mc_args:
             out.extend(shlex.split(mc_args, posix=True))
-            
+
         return out

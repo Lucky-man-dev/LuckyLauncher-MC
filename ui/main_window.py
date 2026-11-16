@@ -1,8 +1,8 @@
 from PyQt5.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                              QStackedWidget, QMessageBox, QShortcut,
-                             QProgressDialog) # <--- Добавлен QProgressDialog
+                             QProgressDialog)
 from PyQt5.QtGui import QKeySequence
-from PyQt5.QtCore import Qt, QThread, pyqtSignal, QEventLoop # <--- Добавлен QEventLoop
+from PyQt5.QtCore import Qt, QThread, pyqtSignal, QEventLoop
 from ui.theme import get_stylesheet
 from ui.header import Header
 from ui.sidebar import Sidebar
@@ -16,9 +16,10 @@ from core.java_manager import JavaManager
 from core.version_manager import VersionManager
 from core.auth import get_profile
 from core.i18n import I18n
+from core.yggdrasil_manager import YggdrasilManager
 
 import sys
-
+import json
 
 class LaunchWorker(QThread):
     progress = pyqtSignal(str, int)
@@ -27,7 +28,8 @@ class LaunchWorker(QThread):
     error = pyqtSignal(str)
 
     def __init__(self, vm, version, loader, loader_version, profile, memory, java_path,
-                 game_dir_override=None, jvm_args=None):
+                 game_dir_override=None, jvm_args=None,
+                 auth_token="0", user_type="legacy", injector_path=None, api_url=None):
         super().__init__()
         self.vm = vm
         self.version = version
@@ -38,10 +40,15 @@ class LaunchWorker(QThread):
         self.java_path = java_path
         self.game_dir_override = game_dir_override
         self.jvm_args = jvm_args
+        self.auth_token = auth_token
+        self.user_type = user_type
+        self.injector_path = injector_path
+        self.api_url = api_url
         self.process = None
 
     def run(self):
         try:
+            self.progress.emit("Проверка установки...", 0)
             self.vm._cancel_requested = False
             if not self.vm.is_installed(self.version):
                 self.vm.install(self.version, progress_cb=self.progress.emit)
@@ -50,19 +57,28 @@ class LaunchWorker(QThread):
                 self.error.emit("Загрузка отменена пользователем")
                 return
 
+            self.progress.emit("Запуск Java...", 90)
             if self.loader == "fabric" and self.loader_version:
                 proc, log_path = self.vm.launch_fabric(
                     self.version, self.loader_version, self.profile["name"],
                     self.profile["uuid"], self.memory, self.java_path,
                     self.progress.emit, self.game_dir_override,
-                    custom_jvm_args=self.jvm_args
+                    custom_jvm_args=self.jvm_args,
+                    auth_token=self.auth_token,
+                    user_type=self.user_type,
+                    authlib_injector=self.injector_path,
+                    api_url=self.api_url,
                 )
             else:
                 proc, log_path = self.vm.launch(
                     self.version, self.profile["name"], self.profile["uuid"],
                     self.memory, self.java_path, self.progress.emit,
                     self.game_dir_override,
-                    custom_jvm_args=self.jvm_args
+                    custom_jvm_args=self.jvm_args,
+                    auth_token=self.auth_token,
+                    user_type=self.user_type,
+                    authlib_injector=self.injector_path,
+                    api_url=self.api_url,
                 )
 
             self.process = proc
@@ -70,11 +86,14 @@ class LaunchWorker(QThread):
             return_code = proc.wait()
             self.game_closed.emit(return_code, str(log_path))
         except Exception as e:
+            import traceback
+            traceback.print_exc() # <--- Выведет полный трейсбек в консоль!
             self.error.emit(str(e))
+
 
 class LoaderInstallWorker(QThread):
     progress = pyqtSignal(str, int)
-    finished_ok = pyqtSignal(str) # Возвращает ID установленной версии
+    finished_ok = pyqtSignal(str)
     error = pyqtSignal(str)
 
     def __init__(self, mlm, mc_version, loader_type, loader_version):
@@ -87,10 +106,9 @@ class LoaderInstallWorker(QThread):
 
     def run(self):
         try:
-            # Устанавливаем загрузчик и сохраняем его ID
             self.installed_id = self.mlm.install_loader(
-                self.mc_version, 
-                self.loader_type, 
+                self.mc_version,
+                self.loader_type,
                 self.loader_version,
                 progress_cb=self.progress.emit
             )
@@ -98,21 +116,21 @@ class LoaderInstallWorker(QThread):
         except Exception as e:
             self.error.emit(str(e))
 
+
 class MainWindow(QMainWindow):
     def __init__(self, config):
         super().__init__()
         self.config = config
         self.setWindowTitle("LuckyLauncher")
         self.setWindowFlags(Qt.FramelessWindowHint)
-        
+
         self._setup_native_window()
         self.resize(1280, 800)
         self._center_on_screen()
-        
-        # ПРИМЕНЯЕМ ТЕМУ
+
         theme = config.get("theme", "dark")
         self.setStyleSheet(get_stylesheet(theme))
-        
+
         self._launch_worker = None
         self._current_proc = None
         self._current_build_name = None
@@ -123,9 +141,8 @@ class MainWindow(QMainWindow):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
 
-        # --- ПЕРЕДАЕМ ТЕМУ В HEADER ---
         self.header = Header(theme=theme)
-        
+
         self.header.set_username(self.config.get("username", "Player"))
         self.header.close_clicked.connect(self.close)
         self.header.minimize_clicked.connect(self.showMinimized)
@@ -144,9 +161,8 @@ class MainWindow(QMainWindow):
         body.addWidget(self.stack, 1)
         outer.addLayout(body, 1)
 
-        # --- ПЕРЕДАЕМ ТЕМУ В HOME PAGE ---
         self.home_page = HomePage(config, theme=theme)
-        
+
         self.builds_page = BuildsPage(config)
         self.java_page = JavaPage(config)
         self.skin_page = SkinPage(config)
@@ -156,7 +172,6 @@ class MainWindow(QMainWindow):
                   self.skin_page, self.settings_page):
             self.stack.addWidget(p)
 
-        # Подключаем сигнал изменения внешнего вида
         self.settings_page.appearance_changed.connect(self._on_appearance_changed)
 
         self.sidebar.page_changed.connect(self._on_page)
@@ -174,7 +189,6 @@ class MainWindow(QMainWindow):
         self.f11_shortcut.activated.connect(self._toggle_fullscreen)
 
     def _on_appearance_changed(self):
-        """Вызывается при изменении настроек внешнего вида (бейджи, темы)."""
         self.builds_page.refresh()
         self.home_page.refresh()
 
@@ -196,9 +210,9 @@ class MainWindow(QMainWindow):
             style = ctypes.windll.user32.GetWindowLongW(hwnd, GWL_STYLE)
             style = style | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_CAPTION | WS_SYSMENU
             ctypes.windll.user32.SetWindowLongW(hwnd, GWL_STYLE, style)
-            
+
             ctypes.windll.user32.SetWindowPos(
-                hwnd, 0, 0, 0, 0, 0, 
+                hwnd, 0, 0, 0, 0, 0,
                 0x0020 | 0x0002 | 0x0001 | 0x0004
             )
 
@@ -215,31 +229,31 @@ class MainWindow(QMainWindow):
             import ctypes
             from ctypes import wintypes
             from PyQt5.QtWidgets import QPushButton, QApplication
-            
+
             msg = wintypes.MSG.from_address(int(message))
-            
+
             if msg.message == 0x0083:
-                if msg.wParam: return True, 0 
-            
+                if msg.wParam: return True, 0
+
             if msg.message == 0x0024:
                 if self.isFullScreen(): screen = QApplication.primaryScreen().geometry()
                 else: screen = QApplication.primaryScreen().availableGeometry()
-                
+
                 class MINMAXINFO(ctypes.Structure):
                     _fields_ = [("ptReserved", wintypes.POINT), ("ptMaxSize", wintypes.POINT), ("ptMaxPosition", wintypes.POINT), ("ptMinTrackSize", wintypes.POINT), ("ptMaxTrackSize", wintypes.POINT)]
-                
+
                 mmi = MINMAXINFO.from_address(msg.lParam)
                 mmi.ptMaxPosition.x = screen.x(); mmi.ptMaxPosition.y = screen.y()
                 mmi.ptMaxSize.x = screen.width(); mmi.ptMaxSize.y = screen.height()
                 mmi.ptMaxTrackSize.x = screen.width(); mmi.ptMaxTrackSize.y = screen.height()
                 return True, 0
-            
+
             if msg.message == 0x0084:
                 x = ctypes.c_short(msg.lParam & 0xFFFF).value
                 y = ctypes.c_short((msg.lParam >> 16) & 0xFFFF).value
                 pt = wintypes.POINT(x, y)
                 ctypes.windll.user32.ScreenToClient(int(self.winId()), ctypes.byref(pt))
-                
+
                 if not self.isMaximized() and not self.isFullScreen():
                     border = 8; w, h = self.width(), self.height()
                     left = pt.x < border; right = pt.x > w - border; top = pt.y < border; bottom = pt.y > h - border
@@ -251,18 +265,18 @@ class MainWindow(QMainWindow):
                     if right: return True, 11
                     if top: return True, 12
                     if bottom: return True, 15
-                
+
                 if 0 <= pt.y < 56:
                     child = self.childAt(pt.x, pt.y)
                     widget = child
                     while widget is not None:
-                        if isinstance(widget, QPushButton): return False, 0 
+                        if isinstance(widget, QPushButton): return False, 0
                         if widget is self: break
                         widget = widget.parentWidget()
-                    return True, 2 
-                    
+                    return True, 2
+
         return super().nativeEvent(eventType, message)
-    
+
     def _toggle_max(self):
         if self.isMaximized() or self.isFullScreen(): self.showNormal()
         else: self.showMaximized()
@@ -272,7 +286,7 @@ class MainWindow(QMainWindow):
 
     def _on_page(self, idx):
         self.stack.setCurrentIndex(idx)
-        
+
         page_names = [
             I18n.tr("nav_home", "Главная"),
             I18n.tr("nav_builds", "Сборки"),
@@ -280,9 +294,9 @@ class MainWindow(QMainWindow):
             I18n.tr("nav_skin", "Скин"),
             I18n.tr("nav_settings", "Настройки")
         ]
-        if 0 <= idx < len(page_names): 
+        if 0 <= idx < len(page_names):
             self.header.set_page_name(page_names[idx])
-            
+
         if idx == 0: self.home_page.refresh()
         elif idx == 1: self.builds_page.refresh()
         elif idx == 2: self.java_page.refresh()
@@ -295,7 +309,7 @@ class MainWindow(QMainWindow):
         if self._launch_worker and self._launch_worker.isRunning(): return
 
         bm = BuildManager(self.config.app_dir)
-        
+
         if build is None:
             name = self.config.get("selected_build")
             if not name:
@@ -306,19 +320,59 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, "Ошибка", "Сборка не найдена")
                 return
 
-        # Обновляем время последнего запуска
         import time
         bm.update_build(build["name"], last_played=int(time.time()))
         self.builds_page.refresh()
 
         jm = JavaManager()
         vm = VersionManager(self.config.game_dir, jm)
-        
-        # ЭТО ВАЖНО: build["version"] - это чистая версия (26.3)
-        vanilla_version = build["version"] 
+
+        vanilla_version = build["version"]
         loader_type = build.get("loader", "vanilla")
         loader_version = build.get("loader_version", "")
+
+        # --- Yggdrasil: подготовка профиля и токена ---
+        auth_token = "0"
+        user_type = "legacy"
+        injector_path = None
+        injector_api_url = None
         profile = get_profile(self.config.get("username", "Player"))
+
+        active_account_key = self.config.get("active_account")
+        if active_account_key:
+            try:
+                ym = YggdrasilManager(self.config)
+                session = ym.ensure_valid_session()
+                if session:
+                    try:
+                        injector_path = str(ym.download_injector())
+                        auth_token = session["access_token"]
+                        user_type = "mojang"
+                        injector_api_url = session["injector_url"]
+                        profile = {
+                            "name": session["profile"]["name"],
+                            "uuid": session["profile"]["uuid"],
+                            "id": session["profile"]["uuid"].replace("-", ""),
+                        }
+                    except Exception as e:
+                        print(f"authlib-injector недоступен: {e}")
+                        QMessageBox.warning(
+                            self, "authlib-injector недоступен",
+                            f"Не удалось скачать authlib-injector: {e}\n"
+                            f"Игра запустится без скина."
+                        )
+                        injector_path = None
+                        injector_api_url = None
+                        auth_token = "0"
+                        user_type = "legacy"
+                else:
+                    QMessageBox.warning(
+                        self, "Сессия недействительна",
+                        "Не удалось проверить сессию аккаунта.\n"
+                        "Игра запустится без скина. Войдите заново через «Скин → Аккаунт»."
+                    )
+            except Exception as e:
+                print(f"Yggdrasil: {e}")
 
         # 1. Проверяем, скачана ли ваниль
         if not vm.is_installed(vanilla_version):
@@ -330,17 +384,16 @@ class MainWindow(QMainWindow):
         # 2. Проверяем загрузчик
         final_version = vanilla_version
         needs_install = False
-        
+
         if loader_type != "vanilla":
             from core.mod_loader_manager import ModLoaderManager
             mlm = ModLoaderManager(vm, jm)
             versions_dir = self.config.game_dir / "versions"
-            
+
             if loader_type in ["fabric", "quilt"]:
                 found = False
                 if versions_dir.exists():
                     for d in versions_dir.iterdir():
-                        # Проверяем, что папка есть И в ней есть JSON
                         if d.is_dir() and loader_type in d.name.lower() and vanilla_version in d.name:
                             if (d / f"{d.name}.json").exists():
                                 found = True
@@ -350,7 +403,6 @@ class MainWindow(QMainWindow):
                     needs_install = True
             else:
                 expected_id = f"{vanilla_version}-{loader_type}-{loader_version}"
-                # Проверяем наличие именно JSON-файла, а не просто папки
                 expected_json = versions_dir / expected_id / f"{expected_id}.json"
                 if not expected_json.exists():
                     needs_install = True
@@ -360,35 +412,38 @@ class MainWindow(QMainWindow):
             if needs_install:
                 from PyQt5.QtWidgets import QProgressDialog
                 from PyQt5.QtCore import QEventLoop, Qt
-                
+
                 dlg = QProgressDialog(f"Установка {loader_type.capitalize()}...\nЭто может занять несколько минут.", "Пропустить", 0, 100, self)
                 dlg.setWindowTitle("Установка загрузчика")
                 dlg.setWindowModality(Qt.WindowModal)
                 dlg.setMinimumDuration(0)
                 dlg.setValue(0)
                 dlg.show()
-                
+
                 worker = LoaderInstallWorker(mlm, vanilla_version, loader_type, loader_version)
                 worker.progress.connect(lambda msg, pct: (dlg.setLabelText(msg), dlg.setValue(pct)))
-                
+
                 loop = QEventLoop()
                 dlg.canceled.connect(loop.quit)
                 worker.finished_ok.connect(lambda id: (loop.quit(), dlg.close()))
                 worker.error.connect(lambda err: (loop.quit(), dlg.close(), QMessageBox.critical(self, "Ошибка установки", err)))
-                
+
                 worker.start()
                 loop.exec_()
-                
+
                 if dlg.wasCanceled() or not worker.installed_id:
-                    return 
+                    return
 
                 final_version = worker.installed_id
-                # ВАЖНО: Мы не трогаем build["version"], чтобы он оставался 26.3
 
         # 3. Запускаем игру
-        self._launch_game(build, final_version, loader_type, loader_version, profile)
+        self._launch_game(build, final_version, loader_type, loader_version, profile,
+                          auth_token=auth_token, user_type=user_type,
+                          injector_path=injector_path, injector_api_url=injector_api_url)
 
-    def _launch_game(self, build, final_version, loader_type, loader_version, profile):
+    def _launch_game(self, build, final_version, loader_type, loader_version, profile,
+                     auth_token="0", user_type="legacy",
+                     injector_path=None, injector_api_url=None):
         self.home_page.action_bar.set_busy(True)
         self._current_build_name = build["name"]
 
@@ -405,14 +460,18 @@ class MainWindow(QMainWindow):
 
         self._launch_worker = LaunchWorker(
             vm=vm,
-            version=final_version, # <--- ТУТ ПЕРЕДАЕТСЯ 26.3-forge-66.1.5
-            loader=loader_type, 
-            loader_version=loader_version, 
+            version=final_version,
+            loader=loader_type,
+            loader_version=loader_version,
             profile=profile,
             memory=int(build.get("memory", self.config.get("memory", 2048))),
             java_path=build.get("java_path") or self.config.get("java_path"),
             game_dir_override=game_dir,
             jvm_args=build.get("jvm_args"),
+            auth_token=auth_token,
+            user_type=user_type,
+            injector_path=injector_path,
+            api_url=injector_api_url,
         )
 
         self._launch_worker.progress.connect(self._on_launch_progress)
