@@ -73,7 +73,12 @@ def get_stylesheet(theme="dark"):
     QLabel#SectionTitle {{ color: {c['text_sec']}; font-size: 11px; letter-spacing: 1.5px; font-weight: 600; }}
     QLabel#BigTitle {{ color: {c['text']}; font-size: 28px; font-weight: 700; }}
     QLabel#Tagline {{ color: {c['mint']}; font-size: 14px; font-style: italic; }}
-    
+
+    /* --- Стили для вкладки Скины --- */
+    QLabel#SkinName {{ color: {c['mint']}; font-size: 15px; font-weight: 600; }}
+    QLabel#SkinHint {{ color: {c['text_sec']}; font-size: 11px; }}
+    QLabel#AccountStatus {{ color: {c['text']}; font-size: 13px; }}
+
     QPushButton {{ background-color: {c['hover']}; border: 1px solid {c['border']}; border-radius: 8px; padding: 8px 16px; color: {c['text']}; }}
     QPushButton:hover {{ background-color: {c['panel']}; border-color: {c['text_sec']}; }}
     
