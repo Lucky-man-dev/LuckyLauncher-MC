@@ -68,6 +68,7 @@ class HomePage(QWidget):
     build_selected = pyqtSignal(dict)
     play_requested = pyqtSignal()
     stop_requested = pyqtSignal()
+    _legacy_bg_cleaned = False
 
     def __init__(self, config, theme="dark", parent=None):
         super().__init__(parent)
@@ -180,7 +181,7 @@ class HomePage(QWidget):
                     Qt.IgnoreAspectRatio, 
                     Qt.SmoothTransformation
                 )
-                tmp = self.config.app_dir / f"_bg_cache_{self.theme}.png"
+                tmp = self._bg_cache_file()
                 scaled.save(str(tmp))
                 self.bg_widget.setStyleSheet(
                     f"QWidget#BgWidget {{ "
@@ -192,7 +193,7 @@ class HomePage(QWidget):
             
         self._bg = _make_background(self.width(), self.height(), self.theme)
         try:
-            tmp = self.config.app_dir / f"_bg_cache_{self.theme}.png"
+            tmp = self._bg_cache_file()
             self._bg.save(str(tmp))
             self.bg_widget.setStyleSheet(
                 f"QWidget#BgWidget {{ "
@@ -202,6 +203,19 @@ class HomePage(QWidget):
             )
         except Exception:
             pass
+
+    def _bg_cache_file(self):
+        """Кэш фона — в app_dir/cache. Файлы _bg_cache*.png, которые старые версии оставляли в корне .luckylauncher, убираем."""
+        cache_dir = self.config.app_dir / "cache"
+        try: cache_dir.mkdir(exist_ok=True)
+        except OSError:
+            return self.config.app_dir / f"bg_{self.theme}.png"  # каталог создать не вышло — как раньше, рядом
+        if not HomePage._legacy_bg_cleaned:   # по одному разу за запуск
+            HomePage._legacy_bg_cleaned = True
+            for old in self.config.app_dir.glob("_bg_cache*.png"):
+                try: old.unlink()
+                except OSError: pass
+        return cache_dir / f"bg_{self.theme}.png"
 
     def refresh(self):
         from core.build_manager import BuildManager
@@ -230,10 +244,20 @@ class HomePage(QWidget):
 
     def _load_skin_preview(self):
         from core.skin_manager import SkinManager
-        skins = SkinManager(self.config.app_dir).list_skins()
-        if not skins: skins = [SkinManager(self.config.app_dir).get_default_skin()]
-        img = QImage(skins[0]["path"])
-        if img.isNull(): return
+        sm = SkinManager(self.config.app_dir)
+        skins = sm.list_skins() or []
+        if not skins:
+            # Других скинов нет — показываем стандартный; не вышел и он — рамка останется пустой
+            default = sm.get_default_skin()
+            if default: skins = [default]
+        if not skins:
+            self.skin_preview.clear(); return
+        # Показываем активный скин, а не первый попавшийся; если активного нет — первый
+        active = self.config.get("active_skin")
+        skin = next((s for s in skins if s["name"] == active), skins[0])
+        img = QImage(skin["path"])
+        if img.isNull():
+            self.skin_preview.clear(); return
         scale = max(1, img.width() // 64)
         head = img.copy(8 * scale, 8 * scale, 8 * scale, 8 * scale).scaled(140, 140, Qt.KeepAspectRatio, Qt.FastTransformation)
         self.skin_preview.setPixmap(QPixmap.fromImage(head))

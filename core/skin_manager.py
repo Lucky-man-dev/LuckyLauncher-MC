@@ -32,7 +32,14 @@ def _sanitize_name(name):
 
 
 def _detect_model(image: QImage) -> str:
-    """Slim/classic по альфе колонки x=54, y=20..31 в 64×64."""
+    """
+    Slim/classic по альфе колонки x=54, y=20..31 в 64×64.
+
+    Стандарт: у slim-скина эта колонка (правая рука, 3px шириной)
+    полностью прозрачна. Если есть хоть один непрозрачный пиксель —
+    это classic (в т.ч. classic с «косметическим» элементом/декором,
+    который залез в зону slim-руки).
+    """
     if image.isNull():
         return "classic"
     if image.width() > 64 or image.height() > 64:
@@ -41,11 +48,10 @@ def _detect_model(image: QImage) -> str:
         return "classic"
     if image.format() != QImage.Format_ARGB32:
         image = image.convertToFormat(QImage.Format_ARGB32)
-    opaque = 0
     for y in range(20, 32):
         if image.pixelColor(54, y).alpha() > 0:
-            opaque += 1
-    return "classic" if opaque > 6 else "slim"
+            return "classic"
+    return "slim"
 
 
 class SkinManager:

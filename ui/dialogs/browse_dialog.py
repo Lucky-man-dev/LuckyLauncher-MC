@@ -1,50 +1,71 @@
 """Диалог поиска и скачивания контента с Modrinth / CurseForge."""
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+import requests
 from PyQt5.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLineEdit, QComboBox, QPushButton, QListWidget, QListWidgetItem, QLabel, QMessageBox, QProgressDialog)
-from PyQt5.QtCore import Qt, QThread, pyqtSignal, QSize
-from PyQt5.QtGui import QIcon, QPixmap
+from PyQt5.QtCore import Qt, QThread, pyqtSignal, QSize, QTimer
+from PyQt5.QtGui import QIcon, QImage, QPixmap
 from core.platform_api import PlatformAPI
 from core.source_tracker import SourceTracker
+from ui.worker_keeper import keep_until_finished
 
 class _SearchWorker(QThread):
-    done = pyqtSignal(list, str); error = pyqtSignal(str)
+    done = pyqtSignal(list, str, list); error = pyqtSignal(str)
     def __init__(self, api, platform, query, project_type, game_version, loader):
         super().__init__(); self.api, self.platform, self.query, self.project_type, self.game_version, self.loader = api, platform, query, project_type, game_version, loader
     def run(self):
         try:
             hits = self.api.modrinth_search(self.query, self.project_type, self.game_version, self.loader) if self.platform == "modrinth" else self.api.curseforge_search(self.query, self.project_type, self.game_version, self.loader)
-            self.done.emit(hits, self.platform)
+            # Иконки качаем здесь же и параллельно: последовательно через прокси это занимало десятки секунд
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                icons = list(pool.map(self._fetch_icon, hits))
+            self.done.emit(hits, self.platform, icons)
         except Exception as e: self.error.emit(str(e))
+    def _fetch_icon(self, hit):
+        try: return _image_from_url(self._icon_url(hit))
+        except Exception: return QImage()
+    def _icon_url(self, hit):
+        return hit.get("icon_url") if self.platform == "modrinth" else (hit.get("logo") or {}).get("thumbnailUrl")
 
 class _VersionsWorker(QThread):
-    done = pyqtSignal(list, str); error = pyqtSignal(str)
+    done = pyqtSignal(list, str, str); error = pyqtSignal(str)
     def __init__(self, api, platform, project_id, game_version, loader):
-        super().__init__(); self.api, self.platform, self.project_id, self.game_version, self.loader = api, platform, project_id, game_version, loader
+        super().__init__(); self.api, self.platform, self.game_version, self.loader = api, platform, game_version, loader
+        # У CurseForge id проекта число, у Modrinth строка; сигнал объявлен со str, поэтому приводим к строке
+        self.project_id = str(project_id)
     def run(self):
         try:
             v = self.api.modrinth_versions(self.project_id, self.game_version, self.loader) if self.platform == "modrinth" else self.api.curseforge_files(self.project_id, self.game_version, self.loader)
-            self.done.emit(v, self.platform)
+            self.done.emit(v, self.platform, self.project_id)
         except Exception as e: self.error.emit(str(e))
 
 class _DownloadWorker(QThread):
-    progress = pyqtSignal(int, int); done = pyqtSignal(str); error = pyqtSignal(str)
+    progress = pyqtSignal(int, int); done = pyqtSignal(str, str); error = pyqtSignal(str)
     def __init__(self, api, platform, payload, dest_dir):
         super().__init__(); self.api, self.platform, self.payload, self.dest_dir = api, platform, payload, dest_dir
     def run(self):
         try:
             dest = self.api.modrinth_download(self.payload, self.dest_dir, progress_cb=self.progress.emit) if self.platform == "modrinth" else self.api.curseforge_download(self.payload["mod_id"], self.payload["file_id"], self.dest_dir, progress_cb=self.progress.emit)
-            self.done.emit(str(dest))
+            self._remember_source(Path(dest))
+            self.done.emit(str(dest), self.platform)
         except Exception as e: self.error.emit(str(e))
+    def _remember_source(self, dest):
+        # Источник отмечает сам поток: он знает свою платформу (в окне её уже могли переключить) и доживёт до конца загрузки
+        try:
+            game_dir = Path(self.dest_dir).parent
+            rel = str(dest.resolve().relative_to(game_dir.resolve())).replace("\\", "/")
+            SourceTracker(game_dir).set_source(rel, self.platform)
+        except Exception as e: print(f"Ошибка при сохранении источника: {e}")
 
-def _pixmap_from_url(url) -> QPixmap:
-    if not url: return QPixmap()
+def _image_from_url(url) -> QImage:
+    # QImage можно строить в любом потоке, QPixmap — только в главном, поэтому иконки возят QImage
+    if not url: return QImage()
     try:
-        import requests
         r = requests.get(url, timeout=10)
         if r.ok:
-            pix = QPixmap(); pix.loadFromData(r.content); return pix
+            img = QImage(); img.loadFromData(r.content); return img
     except Exception: pass
-    return QPixmap()
+    return QImage()
 
 class BrowseDialog(QDialog):
     def __init__(self, build, project_type, target_folder, curseforge_key="", parent=None):
@@ -75,7 +96,8 @@ class BrowseDialog(QDialog):
         return {"mod": "мод", "resourcepack": "ресурспак", "shader": "шейдер"}.get(self.project_type, "файл")
     def _platform_changed(self):
         self._platform = "modrinth" if self.platform_cb.currentIndex() == 0 else "curseforge"
-        self.results.clear(); self.versions.clear(); self.download_btn.setEnabled(False); self._search()
+        self.results.clear(); self.versions.clear(); self.download_btn.setEnabled(False)
+        self._versions_worker = None; self._search()
     def _start_worker(self, worker):
         self._workers.append(worker); worker.finished.connect(lambda: self._cleanup_worker(worker)); worker.start()
     def _cleanup_worker(self, worker):
@@ -85,27 +107,45 @@ class BrowseDialog(QDialog):
         if self._download_worker is worker: self._download_worker = None
         worker.deleteLater()
     def closeEvent(self, event):
+        self._detach_workers()
+        if getattr(self, '_progress', None) is not None: self._progress.close(); self._progress = None
+        super().closeEvent(event)
+    def reject(self):
+        self._detach_workers()
+        super().reject()
+    def _detach_workers(self):
+        # Окно закрывается, а потоки ещё работают. Ждать их — значит заморозить интерфейс до конца запроса,
+        # поэтому отключаем их от окна и даём спокойно завершиться
         for worker in list(self._workers):
             try:
                 worker.done.disconnect(); worker.error.disconnect()
                 if hasattr(worker, 'progress'): worker.progress.disconnect()
             except TypeError: pass
-            if worker.isRunning(): worker.wait()
-        if getattr(self, '_progress', None) is not None: self._progress.close(); self._progress = None
-        super().closeEvent(event)
+            keep_until_finished(worker)
+        self._workers.clear(); self._search_worker = None; self._versions_worker = None; self._download_worker = None
     def _search(self):
-        if self._search_worker is not None and self._search_worker.isRunning(): return
+        prev = self._search_worker
+        if prev is not None and prev.isRunning():
+            # Запрос ещё летит (сменили платформу, нажали «Найти»): его ответ устарел — отбрасываем и ищем заново
+            try: prev.done.disconnect(); prev.error.disconnect()
+            except TypeError: pass
+            keep_until_finished(prev)
         self.results.clear(); self.versions.clear(); self.download_btn.setEnabled(False); self._project_cache.clear()
+        self._versions_worker = None  # список результатов очищен: ответы по старому запросу версий не покажем
+        # Пока ответа нет, список пуст и окно выглядит зависшим — показываем состояние прямо в списке
+        waiting = QListWidgetItem("Поиск…"); waiting.setFlags(waiting.flags() & ~Qt.ItemIsSelectable)
+        self.results.addItem(waiting)
         worker = _SearchWorker(self.api, self._platform, self.search_edit.text().strip(), self.project_type, self.game_version, self.loader if self.project_type == "mod" else None)
         worker.done.connect(self._on_search_done); worker.error.connect(self._on_error); self._search_worker = worker; self._start_worker(worker)
-    def _on_search_done(self, hits, platform):
+    def _on_search_done(self, hits, platform, icons):
+        if self.sender() is not self._search_worker: return  # ответ устаревшего поиска
         self._project_cache.clear()
-        for h in hits:
-            if platform == "modrinth": title, desc, icon_url, pid = h.get("title", "?"), h.get("description", ""), h.get("icon_url"), h.get("project_id")
-            else: title, desc, icon_url, pid = h.get("name", "?"), h.get("summary", ""), (h.get("logo") or {}).get("thumbnailUrl"), h.get("id")
+        self.results.clear()
+        for h, img in zip(hits, icons):
+            if platform == "modrinth": title, desc, pid = h.get("title", "?"), h.get("description", ""), h.get("project_id")
+            else: title, desc, pid = h.get("name", "?"), h.get("summary", ""), h.get("id")
             item = QListWidgetItem(f"{title}\n{desc}"); item.setData(Qt.UserRole, {"id": pid, "platform": platform, "raw": h})
-            pix = _pixmap_from_url(icon_url)
-            if not pix.isNull(): item.setIcon(QIcon(pix))
+            if not img.isNull(): item.setIcon(QIcon(QPixmap.fromImage(img)))
             self.results.addItem(item); self._project_cache[pid] = h
         if not hits: self.results.addItem("Ничего не найдено")
     def _on_result_selected(self, current, _prev):
@@ -113,22 +153,22 @@ class BrowseDialog(QDialog):
         info = current.data(Qt.UserRole)
         if not info: return
         self.versions.clear(); self.download_btn.setEnabled(False)
-        if self._versions_worker is not None and self._versions_worker.isRunning(): return
+        waiting = QListWidgetItem("Загрузка версий…"); waiting.setFlags(waiting.flags() & ~Qt.ItemIsSelectable)
+        self.versions.addItem(waiting)
         worker = _VersionsWorker(self.api, info["platform"], info["id"], self.game_version, self.loader if self.project_type == "mod" else None)
         worker.done.connect(self._on_versions_done); worker.error.connect(self._on_error); self._versions_worker = worker; self._start_worker(worker)
-    def _on_versions_done(self, versions, platform):
+    def _on_versions_done(self, versions, platform, project_id):
+        # Запрос мог устареть: уже выбран другой мод или начат новый поиск — такой ответ не показываем
+        if self.sender() is not self._versions_worker: return
         self.versions.clear()
         if not versions: self.versions.addItem("Нет подходящих версий"); return
         for v in versions:
             if platform == "modrinth":
                 label = f"{v.get('name', v.get('version_number', '?'))}  ·  {', '.join(v.get('game_versions', []))}"; payload = v
             else:
-                label = f"{v.get('displayName', v.get('fileName', '?'))}  ·  {', '.join(v.get('gameVersions', []))}"; payload = {"mod_id": self._current_mod_id(platform), "file_id": v.get("id")}
+                label = f"{v.get('displayName', v.get('fileName', '?'))}  ·  {', '.join(v.get('gameVersions', []))}"; payload = {"mod_id": project_id, "file_id": v.get("id")}
             item = QListWidgetItem(label); item.setData(Qt.UserRole, {"platform": platform, "payload": payload}); self.versions.addItem(item)
         if self.versions.count() > 0: self.versions.setCurrentRow(0); self.download_btn.setEnabled(True)
-    def _current_mod_id(self, platform):
-        cur = self.results.currentItem()
-        return cur.data(Qt.UserRole)["id"] if cur else None
     def _download(self):
         cur = self.versions.currentItem()
         if not cur: return
@@ -142,22 +182,30 @@ class BrowseDialog(QDialog):
         if getattr(self, '_progress', None) is None: return
         if total > 0:
             self._progress.setValue(int(done * 100 / total)); self._progress.setLabelText(f"Скачано {done // 1024} КБ из {total // 1024} КБ")
-    def _on_download_done(self, path):
+    def _on_download_done(self, path, platform):
+        # QProgressDialog.setValue сам обрабатывает события; модальное окно из этого обработчика
+        # разрушает диалог прогресса у него под ногами (access violation) — откладываем на следующий цикл
+        QTimer.singleShot(0, lambda: self._show_download_done(path))
+    def _show_download_done(self, path):
         if getattr(self, '_download_worker', None) is not None:
             try: self._download_worker.progress.disconnect(self._on_download_progress)
             except TypeError: pass
         if getattr(self, '_progress', None) is not None: self._progress.close(); self._progress = None
         path_obj = Path(path)
-        try:
-            rel = str(path_obj.resolve().relative_to(self.game_dir.resolve())).replace("\\", "/")
-            tag = "modrinth" if self._platform == "modrinth" else "curseforge"
-            SourceTracker(self.game_dir).set_source(rel, tag)
-        except Exception as e: print(f"Ошибка при сохранении источника: {e}")
         QMessageBox.information(self, "Готово", f"Файл скачан:\n{path_obj.name}\n\nИсточник в таблице будет указан автоматически."); self.accept()
     def _on_download_error(self, err):
+        QTimer.singleShot(0, lambda: self._show_download_error(err))
+    def _show_download_error(self, err):
         if getattr(self, '_download_worker', None) is not None:
             try: self._download_worker.progress.disconnect(self._on_download_progress)
             except TypeError: pass
         if getattr(self, '_progress', None) is not None: self._progress.close(); self._progress = None
         QMessageBox.critical(self, "Ошибка скачивания", err)
-    def _on_error(self, err): QMessageBox.critical(self, "Ошибка", err)
+    def _on_error(self, err):
+        # Сетевая ошибка показывается в том списке, который ждал ответ, а не модальным окном;
+        # ответ уже заменённого запроса (выбрали другой мод, сменили платформу) пользователя не касается
+        sender = self.sender()
+        if sender is self._search_worker:
+            self.results.clear(); self.results.addItem(f"Ошибка: {err}")
+        elif sender is self._versions_worker:
+            self.versions.clear(); self.versions.addItem(f"Ошибка: {err}")

@@ -28,6 +28,15 @@ def _get_cropped_pixmap(pix: QPixmap, w: int, h: int) -> QPixmap:
     return scaled.copy(x, y, w, h)
 
 
+def _resolve_builtin_icon(filename: str) -> Path | None:
+    """Ищет builtin-иконку в build_icons/, затем в loaders/. Возвращает Path или None."""
+    for sub in ("build_icons", "loaders"):
+        p = ASSETS_DIR / "images" / sub / filename
+        if p.exists():
+            return p
+    return None
+
+
 def draw_badge_on_pixmap(base_pixmap: QPixmap, loader_name: str) -> QPixmap:
     canvas = QPixmap(72, 84)
     canvas.fill(Qt.transparent)
@@ -66,8 +75,8 @@ def get_build_icon_pixmap(build: dict, show_badges_globally=True) -> QPixmap:
     if icon_data:
         if icon_data.startswith("builtin:"):
             filename = icon_data.split(":", 1)[1]
-            path = ASSETS_DIR / "images" / "build_icons" / filename
-            if path.exists():
+            path = _resolve_builtin_icon(filename)
+            if path:
                 pix = QPixmap(str(path))
         elif icon_data.startswith("user:"):
             filename = icon_data.split(":", 1)[1]
@@ -85,8 +94,13 @@ def get_build_icon_pixmap(build: dict, show_badges_globally=True) -> QPixmap:
     show_badge = show_badges_globally and build.get("show_badge", True)
     loader_name = build.get("loader", "vanilla").lower()
 
-    if icon_data == f"builtin:{loader_name}.png":
-        show_badge = False
+    # Если выбранная иконка — логотип загрузчика (build_icons/<loader>.png
+    # или loaders/<loader>.png через builtin), бейдж не рисуем.
+    if show_badge and icon_data:
+        if icon_data.startswith("builtin:"):
+            filename = icon_data.split(":", 1)[1].lower()
+            if filename == f"{loader_name}.png":
+                show_badge = False
 
     if show_badge:
         return draw_badge_on_pixmap(pix, loader_name)
@@ -101,12 +115,11 @@ def get_build_icon_pixmap(build: dict, show_badges_globally=True) -> QPixmap:
 
 def _wrap_text(text: str, max_width: int, fm: QFontMetrics) -> str:
     """Вручную разбивает текст на строки с символами \n, если он не влезает."""
-    words = text.split(' ')
+    words = text.split()
     lines = []
     current_line = ""
 
     for word in words:
-        # Если само слово шире допустимой ширины, разбиваем его по буквам
         if fm.horizontalAdvance(word) > max_width:
             if current_line:
                 lines.append(current_line)
@@ -123,7 +136,6 @@ def _wrap_text(text: str, max_width: int, fm: QFontMetrics) -> str:
             if chunk:
                 current_line = chunk
         else:
-            # Проверяем, влезает ли слово в текущую строку
             test_line = current_line + (" " if current_line else "") + word
             if fm.horizontalAdvance(test_line) <= max_width:
                 current_line = test_line
@@ -139,6 +151,8 @@ def _wrap_text(text: str, max_width: int, fm: QFontMetrics) -> str:
 
 
 class BuildTile(QFrame):
+    TILE_WIDTH = 90  # ширина плитки: отсюда же считается ширина текста названия
+
     clicked = pyqtSignal(dict)
     context_menu_requested = pyqtSignal(dict, object)
 
@@ -160,31 +174,25 @@ class BuildTile(QFrame):
         icon_lbl.setPixmap(final_pix)
         layout.addWidget(icon_lbl)
 
-        # --- ЛЕЙБЛ С РУЧНЫМ ПЕРЕНОСОМ ---
         raw_name = build.get("name", "Сборка")
         name_lbl = QLabel()
         name_lbl.setAlignment(Qt.AlignCenter)
-        name_lbl.setWordWrap(True) # Оставляем True на случай непредвиденных ситуаций
+        name_lbl.setWordWrap(True)
         name_lbl.setStyleSheet("font-size: 11px;")
 
         fm = QFontMetrics(name_lbl.font())
-        # Доступная ширина = 90 (плитка) - 9 (отступ слева) - 9 (отступ справа) - 4 (запас на рамки)
-        available_width = 90 - 9 - 9 - 4 
+        available_width = self.TILE_WIDTH - 9 - 9 - 4
         
-        # Получаем текст с реальными переносами строк
         processed_name = _wrap_text(raw_name, available_width, fm)
         name_lbl.setText(processed_name)
 
-        # --- РАСЧЕТ ВЫСОТЫ (по количеству строк) ---
         lines = processed_name.count('\n') + 1
-        
-        base_height = 84 + 9 + 6 + 8  # иконка + отступы
+        base_height = 84 + 9 + 6 + 8
         text_height = lines * fm.lineSpacing()
         extra = (lines - 2) * (fm.lineSpacing() // 2) if lines > 2 else 0
         
         total_height = base_height + text_height + extra
-        self.setFixedSize(90, total_height)
-        # --------------------------------------------
+        self.setFixedSize(self.TILE_WIDTH, total_height)
 
         layout.addWidget(name_lbl)
 

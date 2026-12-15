@@ -20,7 +20,10 @@ def load_theme(theme_name="dark"):
     if theme_file.exists():
         try:
             with open(theme_file, "r", encoding="utf-8") as f:
-                c.update(json.load(f))
+                data = json.load(f)
+            if not isinstance(data, dict): raise ValueError("файл темы должен содержать JSON-объект")
+            # null, пустая строка или не-строка не заменяют цвет по умолчанию — иначе в QSS попадёт «None»
+            c.update({k: v for k, v in data.items() if isinstance(v, str) and v.strip()})
         except Exception as e:
             print(f"Ошибка загрузки темы {theme_name}: {e}")
             
@@ -36,7 +39,7 @@ def get_available_themes():
             try:
                 with open(f, "r", encoding="utf-8") as file:
                     data = json.load(file)
-                    theme_name = data.get("name", f.stem.capitalize())
+                    theme_name = data.get("name") or f.stem.capitalize()
                     themes.append((f.stem, theme_name))
             except Exception:
                 pass
@@ -47,7 +50,7 @@ def get_available_themes():
         try:
             with open(custom_file, "r", encoding="utf-8") as f:
                 data = json.load(f)
-                themes.append(("custom", data.get("name", "Кастомная")))
+                themes.append(("custom", data.get("name") or "Кастомная"))
         except Exception:
             pass
     else:

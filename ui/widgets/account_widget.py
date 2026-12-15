@@ -139,6 +139,8 @@ class AccountWidget(QWidget):
             "Выход",
             f"Вы уверены, что хотите выйти из аккаунта {acc['username']}?",
             parent=self,
+            danger=True,
+            ok_text="Выйти",
         )
         if cdlg.exec_() == cdlg.Accepted:
             self.ym.logout()

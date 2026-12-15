@@ -71,7 +71,8 @@ class ThemeEditorDialog(QDialog):
         if theme_file.exists():
             try:
                 with open(theme_file, "r", encoding="utf-8") as f:
-                    self.theme_data = json.load(f)
+                    data = json.load(f)
+                self.theme_data = data if isinstance(data, dict) else {}
             except Exception:
                 pass
                 
@@ -83,8 +84,8 @@ class ThemeEditorDialog(QDialog):
             "background": ""
         }
         for k, v in defaults.items():
-            if k not in self.theme_data:
-                self.theme_data[k] = v
+            # испорченное значение в файле (null, не-строка) заменяем стандартным — иначе редактор упадёт на color.upper()
+            if not (isinstance(self.theme_data.get(k), str) and self.theme_data[k].strip()): self.theme_data[k] = v
 
     def _update_btn_color(self, key):
         color = self.theme_data.get(key, "#ffffff")
@@ -137,4 +138,4 @@ class ThemeEditorDialog(QDialog):
                 json.dump(self.theme_data, f, indent=4)
             self.accept()
         except Exception as e:
-            print(f"Ошибка сохранения темы: {e}")
+            QMessageBox.critical(self, "Ошибка", f"Не удалось сохранить тему:\n{e}")

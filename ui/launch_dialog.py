@@ -26,6 +26,7 @@ class _InstallWorker(QThread):
 class LaunchDialog(QDialog):
     def __init__(self, vm, version_id, parent=None):
         super().__init__(parent)
+        self.vm = vm
         self.setWindowTitle(f"Загрузка {version_id}")
         self.setModal(True)
         self.setFixedSize(480, 180)
@@ -65,7 +66,16 @@ class LaunchDialog(QDialog):
         self.status.setText(msg)
         self.bar.setValue(pct)
 
+    def reject(self):
+        # Окно закрыли (кнопка, Esc, крестик), а установка ещё идёт: без отмены поток продолжит качать
+        # уже после закрытия окна и помешает следующему запуску той же версии
+        if self._worker is not None and self._worker.isRunning():
+            self.vm.cancel()
+        super().reject()
+
     def _on_failed(self, err):
+        if "отменена" in err.lower():
+            return  # отказ от установки — не ошибка
         self.status.setText(f"Ошибка: {err}")
         self.status.setStyleSheet("color: #ff4d4d; font-size: 12px;")
         self.bar.setValue(0)

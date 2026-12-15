@@ -31,12 +31,12 @@ class Config:
             "memory": 2048,
             "java_path": None,
             "show_badges": True,
-            # --- v2: аккаунты и скины ---
             "client_token": None,
             "accounts": {},
             "active_account": None,
             "active_skin": None,
             "authlib_injector_path": None,
+            "collapsed_groups": []
         }
 
     def _load(self):

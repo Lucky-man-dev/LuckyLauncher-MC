@@ -3,6 +3,7 @@ from PyQt5.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton, QMenu, QA
 from PyQt5.QtCore import Qt, pyqtSignal, QPoint, QSize
 from PyQt5.QtGui import QPixmap, QPainter, QColor, QImage, QFont, QIcon
 from ui.assets_helper import get_asset
+from core.i18n import I18n
 
 def _avatar_pixmap(letter, size=32) -> QPixmap:
     img = QImage(size, size, QImage.Format_ARGB32)
@@ -144,7 +145,7 @@ class Header(QFrame):
 
     def _open_profile_menu(self):
         menu = QMenu(self)
-        act_logout = QAction("Выйти", self)
+        act_logout = QAction(I18n.tr("btn_logout", "Выйти"), self)
         act_logout.triggered.connect(self.logout_clicked.emit)
         menu.addAction(act_logout)
         menu.exec_(self.profile_btn.mapToGlobal(QPoint(0, self.profile_btn.height())))

@@ -6,6 +6,7 @@ from PyQt5.QtCore import Qt, QThread, pyqtSignal, QUrl
 from PyQt5.QtGui import QDesktopServices
 
 from core.yggdrasil_manager import YggdrasilManager, SERVICES, YggdrasilError
+from ui.worker_keeper import keep_until_finished
 
 
 class _AuthWorker(QThread):
@@ -209,12 +210,24 @@ class AccountDialog(QDialog):
             self._progress = None
 
     def closeEvent(self, e):
-        if self._worker is not None and self._worker.isRunning():
-            try:
-                self._worker.done.disconnect()
-                self._worker.error.disconnect()
-            except TypeError:
-                pass
-            self._worker.wait(3000)
+        self._detach_worker()
         self._close_progress()
         super().closeEvent(e)
+
+    def reject(self):
+        self._detach_worker()
+        self._close_progress()
+        super().reject()
+
+    def _detach_worker(self):
+        # Поток входа ещё спрашивает сервер. Ждать его — значит заморозить закрытие окна,
+        # поэтому отключаем его от окна и забываем результат
+        worker = self._worker
+        if worker is None or not worker.isRunning():
+            return
+        try:
+            worker.done.disconnect()
+            worker.error.disconnect()
+        except TypeError:
+            pass
+        keep_until_finished(worker)

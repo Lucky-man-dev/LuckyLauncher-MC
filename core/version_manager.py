@@ -5,6 +5,7 @@ import subprocess
 import threading
 import zipfile
 import concurrent.futures
+import hashlib
 from pathlib import Path
 import requests
 from requests.adapters import HTTPAdapter
@@ -28,6 +29,15 @@ class VersionManager:
     ASSETS_BASE = "https://resources.download.minecraft.net"
     LIBS_BASE = "https://libraries.minecraft.net"
     MAX_WORKERS = 32
+    # Появляется в папке версии только у полностью установленного загрузчика
+    INSTALL_MANIFEST = "install_manifest.json"
+
+    _FORGE_MAINCLASS_MARKERS = (
+        "bootstraplauncher",
+        "forge",
+        "neoforge",
+        "launchwrapper",
+    )
 
     def __init__(self, game_dir, java_manager, progress_cb=None):
         self.game_dir = Path(game_dir)
@@ -75,8 +85,67 @@ class VersionManager:
 
         return True
 
+    def install_manifest_path(self, version_id):
+        return self.versions_dir / version_id / self.INSTALL_MANIFEST
+
+    def read_install_manifest(self, version_id):
+        """Манифест установки загрузчика (установщик пишет его последним) или None, если его нет."""
+        path = self.install_manifest_path(version_id)
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                manifest = json.load(f)
+        except Exception:
+            return None
+        return manifest if isinstance(manifest, dict) else None
+
+    def write_install_manifest(self, version_id, manifest):
+        path = self.install_manifest_path(version_id)
+        tmp = path.with_suffix(".json.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(manifest, f, ensure_ascii=False, indent=2)
+        tmp.replace(path)
+
+    @staticmethod
+    def file_sha1(path):
+        digest = hashlib.sha1()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+
+    def missing_install_files(self, version_id):
+        """Каких файлов не хватает установленному загрузчику. None — загрузчик ставился без манифеста."""
+        manifest = self.read_install_manifest(version_id)
+        if manifest is None:
+            return None
+
+        missing = []
+        for rel in manifest.get("loader_files", []):
+            path = self.libraries_dir / rel
+            if not path.is_file() or self.file_sha1(path) != manifest.get("sha1", {}).get(rel):
+                missing.append(rel)
+        for rel in manifest.get("libraries", []):
+            if not (self.libraries_dir / rel).is_file():
+                missing.append(rel)
+        return missing
+
+    def checked_install_files(self, version_id):
+        """Файлы, собранные установщиком загрузчика (srg.jar, universal.jar, client.jar), если все на месте."""
+        missing = self.missing_install_files(version_id)
+        if missing is None:
+            return []
+        if missing:
+            raise RuntimeError(
+                "Загрузчик установлен не полностью, не хватает файлов:\n"
+                + "\n".join(missing[:5])
+                + "\nЗапустите сборку ещё раз — установка будет повторена автоматически."
+            )
+        return list(self.read_install_manifest(version_id).get("loader_files", []))
+
     def install(self, version_id, progress_cb=None):
-        self._cancel_requested = False
+        if self._cancel_requested:
+            raise RuntimeError("Загрузка отменена пользователем")
+
         cb = progress_cb or self.progress_cb
         m = self.fetch_manifest()
         info = next((v for v in m["versions"] if v["id"] == version_id), None)
@@ -128,6 +197,9 @@ class VersionManager:
 
             self._download_batch(items, cb, base_pct=65, span_pct=34, label="ресурсов")
 
+        if self._cancel_requested:
+            raise RuntimeError("Загрузка отменена пользователем")
+
         cb("Установка завершена", 100)
 
     def _download_batch(self, items, cb, base_pct, span_pct, label):
@@ -174,25 +246,30 @@ class VersionManager:
                 return False
 
         path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".part")
         for attempt in range(retries):
             try:
-                r = _get_session().get(url, timeout=60)
-                if r.status_code == 200:
-                    with open(path, "wb") as f:
-                        f.write(r.content)
-                    if expected_size is not None and \
-                            path.stat().st_size != expected_size:
-                        return False
-                    return True
+                # Качаем потоком во временный файл: файл целиком не сидит в памяти,
+                # а оборвавшаяся загрузка не оставит недокачанный jar на месте настоящего
+                with _get_session().get(url, timeout=60, stream=True) as r:
+                    r.raise_for_status()
+                    with open(tmp, "wb") as f:
+                        for chunk in r.iter_content(65536):
+                            f.write(chunk)
+                if expected_size is not None and tmp.stat().st_size != expected_size:
+                    return False
+                tmp.replace(path)
+                return True
             except Exception:
                 if attempt == retries - 1:
                     return False
+            finally:
+                tmp.unlink(missing_ok=True)
         return False
 
     def launch_fabric(self, version_id, fabric_loader_version, username, uuid,
                       memory=2048, java_path=None, progress_cb=None, game_dir_override=None, custom_jvm_args=None,
                       auth_token="0", user_type="legacy", authlib_injector=None, api_url=None):
-        self._cancel_requested = False
         cb = progress_cb or self.progress_cb
         cb("Подготовка Fabric...", 0)
 
@@ -244,7 +321,7 @@ class VersionManager:
         sep = ";" if sys.platform.startswith("win") else ":"
         classpath = sep.join(classpath_entries)
 
-        main_class = "net.fabricmc.loader.impl.launch.knot.KnotClient"
+        main_class = fabric_json.get("mainClass") or "net.fabricmc.loader.impl.launch.knot.KnotClient"
         args = [java, f"-Xmx{memory}M", f"-Xms{min(1024, memory)}M"]
 
         if custom_jvm_args:
@@ -254,7 +331,12 @@ class VersionManager:
             args.append(f"-javaagent:{authlib_injector}={api_url}")
 
         natives_dir = vdir / "natives"; natives_dir.mkdir(exist_ok=True)
-        args.extend([f"-Djava.library.path={natives_dir}", f"-Dorg.lwjgl.librarypath={natives_dir}", "-Dfabric.development=true", "-cp", classpath, main_class])
+        args.extend([
+            f"-Djava.library.path={natives_dir}",
+            f"-Dorg.lwjgl.librarypath={natives_dir}",
+            "-cp", classpath,
+            main_class,
+        ])
 
         game_args = self._build_game_args(vanilla_json)
         asset_index = vanilla_json.get("assetIndex", {}).get("id", "legacy")
@@ -285,6 +367,15 @@ class VersionManager:
             proc = subprocess.Popen(args, cwd=str(target_game_dir), stdout=f, stderr=subprocess.STDOUT)
         return proc, log_path
 
+    @staticmethod
+    def _library_key(name):
+        """group:artifact[:классификатор] — без версии и расширения"""
+        parts = name.split(":")
+        if len(parts) < 3:
+            return name
+        classifier = parts[3].split("@", 1)[0] if len(parts) > 3 else ""
+        return f"{parts[0]}:{parts[1]}:{classifier}" if classifier else f"{parts[0]}:{parts[1]}"
+
     def resolve_inheritance(self, version_id):
         v_dir = self.versions_dir / version_id
         json_path = v_dir / f"{version_id}.json"
@@ -310,16 +401,15 @@ class VersionManager:
         child_libs = child_json.get("libraries", [])
         parent_libs = parent_json.get("libraries", [])
 
+        # Одну и ту же библиотеку (group:artifact без версии) оставляем в одной версии — той, что
+        # указана в дочернем JSON. Иначе в classpath попадают обе: например, ванильная asm 9.6
+        # рядом с asm 9.8 загрузчика, и BootstrapLauncher падает с
+        # «Module named … was already on the JVMs module path»
         merged_libs_dict = {}
-        for lib in parent_libs:
+        for lib in parent_libs + child_libs:
             name = lib.get("name")
             if name:
-                merged_libs_dict[name] = lib
-
-        for lib in child_libs:
-            name = lib.get("name")
-            if name:
-                merged_libs_dict[name] = lib
+                merged_libs_dict[self._library_key(name)] = lib
 
         merged["libraries"] = list(merged_libs_dict.values())
 
@@ -332,6 +422,14 @@ class VersionManager:
             merged["arguments"] = merged_args
 
         return merged
+
+    def _is_forge_like(self, vjson, version_id):
+        main_class = (vjson.get("mainClass") or "").lower()
+        for marker in self._FORGE_MAINCLASS_MARKERS:
+            if marker in main_class:
+                return True
+        name = (version_id or "").lower()
+        return ("forge" in name) or ("neoforge" in name)
 
     def launch(self, version_id, username, uuid, memory=2048, java_path=None, progress_cb=None, game_dir_override=None, custom_jvm_args=None,
                auth_token="0", user_type="legacy", authlib_injector=None, api_url=None):
@@ -376,13 +474,25 @@ class VersionManager:
 
         cb("Сборка Classpath...", 10)
 
-        # Для Forge/NeoForge ванильный jar НЕ добавляем в classpath (дублирование пакетов)
-        loader_name = version_id.lower()
-        is_forge_like = ("forge" in loader_name) and ("neoforge" in loader_name or "forge" in loader_name)
-        
+        is_forge_like = self._is_forge_like(vjson, version_id)
+
+        # Установщик загрузчика собирает файлы (у NeoForge это srg.jar, universal.jar и client.jar), которые
+        # загрузчик находит сам через libraryDirectory. Проверяем, что все они на месте: без них игра падает
+        # с NoClassDefFoundError. В classpath их не добавляем — второй модуль с теми же пакетами роняет запуск
+        self.checked_install_files(version_id)
+
         classpath_entries = []
-        
-        if not is_forge_like:
+
+        if is_forge_like:
+            # Все библиотеки из JSON
+            for lib in vjson.get("libraries", []):
+                dl = lib.get("downloads", {}).get("artifact")
+                if dl:
+                    lib_path = self.libraries_dir / dl["path"]
+                    if lib_path.exists() and str(lib_path) not in classpath_entries:
+                        classpath_entries.append(str(lib_path))
+
+        else:
             client_jar = vjson.get("jar", base_mc_version)
             jar_path = self.versions_dir / client_jar / f"{client_jar}.jar"
             if not jar_path.exists():
@@ -395,13 +505,17 @@ class VersionManager:
                 continue
             dl = lib.get("downloads", {}).get("artifact")
             if dl:
-                classpath_entries.append(str(self.libraries_dir / dl["path"]))
+                lib_path = self.libraries_dir / dl["path"]
+                if lib_path.exists() and str(lib_path) not in classpath_entries:
+                    classpath_entries.append(str(lib_path))
             elif "name" in lib:
                 parts = lib["name"].split(":")
                 if len(parts) >= 3:
                     group, artifact, ver = parts[0], parts[1], parts[2]
                     path_str = group.replace(".", "/") + "/" + artifact + "/" + ver + "/" + f"{artifact}-{ver}.jar"
-                    classpath_entries.append(str(self.libraries_dir / path_str))
+                    lib_path = self.libraries_dir / path_str
+                    if lib_path.exists() and str(lib_path) not in classpath_entries:
+                        classpath_entries.append(str(lib_path))
 
         sep = ";" if sys.platform.startswith("win") else ":"
         classpath = sep.join(classpath_entries)
@@ -461,10 +575,11 @@ class VersionManager:
                 "-Djava.util.Arrays.useLegacyMergeSort=true"
             ])
 
-        jvm_args = self._build_jvm_args(vjson, natives_dir, classpath, sep)
+        jvm_args = self._build_jvm_args(vjson, natives_dir, classpath, sep, version_id)
         args.extend(jvm_args)
 
-        if not jvm_args:
+        has_cp_in_jvm = any(a == "-cp" or a.startswith("-cp") or a.startswith("-classpath") for a in jvm_args)
+        if is_old or not jvm_args or not has_cp_in_jvm:
             args.extend(["-cp", classpath])
 
         args.append(main_class)
@@ -576,7 +691,7 @@ class VersionManager:
 
         return True
 
-    def _build_jvm_args(self, vjson, natives_dir, classpath, sep):
+    def _build_jvm_args(self, vjson, natives_dir, classpath, sep, version_id=""):
         jvm = vjson.get("arguments", {}).get("jvm")
         if not jvm:
             return []
@@ -605,6 +720,7 @@ class VersionManager:
             a = a.replace("${launcher_name}", "LuckyLauncher")
             a = a.replace("${launcher_version}", "0.1.0")
             a = a.replace("${library_directory}", str(self.libraries_dir))
+            a = a.replace("${version_name}", version_id)
             out[i] = a
         return out
 

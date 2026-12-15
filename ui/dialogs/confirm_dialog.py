@@ -1,7 +1,7 @@
 from PyQt5.QtWidgets import (QDialog, QVBoxLayout, QLabel, QHBoxLayout, QPushButton)
 
 class ConfirmDialog(QDialog):
-    def __init__(self, title, message, danger=False, parent=None):
+    def __init__(self, title, message, danger=False, parent=None, ok_text=""):
         super().__init__(parent)
         self.setWindowTitle(title)
         self.setFixedSize(440, 200)
@@ -15,6 +15,6 @@ class ConfirmDialog(QDialog):
         row = QHBoxLayout()
         row.addStretch()
         cancel = QPushButton("Отмена"); cancel.clicked.connect(self.reject)
-        ok = QPushButton("Удалить" if danger else "OK"); ok.setObjectName("DangerBtn" if danger else "PrimaryGreen"); ok.clicked.connect(self.accept)
+        ok = QPushButton(ok_text or ("Удалить" if danger else "OK")); ok.setObjectName("DangerBtn" if danger else "PrimaryGreen"); ok.clicked.connect(self.accept)
         row.addWidget(cancel); row.addWidget(ok)
         layout.addLayout(row)

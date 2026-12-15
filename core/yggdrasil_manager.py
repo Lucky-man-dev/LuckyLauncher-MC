@@ -52,7 +52,6 @@ class YggdrasilManager:
         self._memory_tokens = {}
         self._client_token = self._ensure_client_token()
 
-    # ---------- client token ----------
     def _ensure_client_token(self):
         ct = self.config.get("client_token")
         if not ct:
@@ -63,7 +62,6 @@ class YggdrasilManager:
                 pass
         return ct
 
-    # ---------- keyring ----------
     def _tk_key(self, api_url, username):
         host = urlparse(api_url).netloc or "unknown"
         return f"token:{host}:{username}"
@@ -103,7 +101,6 @@ class YggdrasilManager:
             except Exception:
                 pass
 
-    # ---------- Yggdrasil ----------
     def authenticate(self, api_url, username, password, totp=None):
         pwd = f"{password}:{totp}" if totp else password
         body = {
@@ -185,7 +182,6 @@ class YggdrasilManager:
             "model": model,
         }
 
-    # ---------- helpers ----------
     def _parse_textures(self, data):
         for prop in data.get("properties") or []:
             if prop.get("name") != "textures":
@@ -215,7 +211,6 @@ class YggdrasilManager:
             msg = r.text or f"HTTP {r.status_code}"
         return f"Сервер вернул ошибку: {msg}"
 
-    # ---------- authlib-injector ----------
     def download_injector(self, force=False):
         custom = self.config.get("authlib_injector_path")
         if custom:
@@ -253,7 +248,6 @@ class YggdrasilManager:
                     f.write(chunk)
         tmp.replace(path)
 
-    # ---------- active account ----------
     def get_active(self):
         key = self.config.get("active_account")
         if not key:
@@ -261,15 +255,22 @@ class YggdrasilManager:
         return (self.config.get("accounts") or {}).get(key)
 
     def ensure_valid_session(self):
-        """Возвращает dict для запуска игры, либо None, если валидной сессии нет."""
+        """
+        Возвращает dict для запуска игры, либо None, если валидной сессии нет.
+        Гарантирует, что api_url и injector_url — непустые строки (или None).
+        """
         acc = self.get_active()
         if not acc:
             return None
         service = acc.get("service", "")
         api_url = acc.get("api_url") or SERVICES.get(service, {}).get("api")
+        api_url = (api_url or "").strip()
         if not api_url:
             return None
+
         injector_url = SERVICES.get(service, {}).get("injector") or api_url
+        injector_url = (injector_url or "").strip() or None
+
         username = acc.get("username", "")
         access_token, client_token = self._load_token(api_url, username)
         if not access_token:

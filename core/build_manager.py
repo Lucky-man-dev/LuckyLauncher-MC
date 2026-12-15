@@ -1,4 +1,5 @@
 import json
+import hashlib
 import shutil
 from pathlib import Path
 
@@ -42,7 +43,30 @@ class BuildManager:
         return None
 
     def get_build_dir(self, name) -> Path:
-        return self.builds_dir / self._safe_name(name)
+        return self._dir_of(name)
+
+    def _name_in(self, bdir):
+        try:
+            with open(bdir / "config.json", "r", encoding="utf-8") as f:
+                return json.load(f).get("name")
+        except Exception:
+            return None
+
+    def _dir_of(self, name):
+        """Каталог сборки с этим именем; пока такой сборки нет — путь, куда она будет записана."""
+        bdir = self.builds_dir / self._safe_name(name)
+        if self._name_in(bdir) == name:
+            return bdir
+        found = next((d for d in self.builds_dir.iterdir() if self._name_in(d) == name), None)
+        return found or self._new_dir(name)
+
+    def _new_dir(self, name):
+        """Куда записать сборку с этим именем. Разные имена могут очищаться до одного каталога
+        («Forge 1.8» и «Forge 18») — тогда вторая получает каталог с суффиксом из хеша имени."""
+        bdir = self.builds_dir / self._safe_name(name)
+        if not bdir.exists() or self._name_in(bdir) == name:
+            return bdir
+        return self.builds_dir / f"{self._safe_name(name)}_{hashlib.sha1(name.encode('utf-8')).hexdigest()[:6]}"
 
     def get_categories(self):
         cats = set()
@@ -52,7 +76,7 @@ class BuildManager:
         return sorted(cats)
 
     def create_build(self, name, version, loader="vanilla", category="Мои сборки", loader_version=""):
-        bdir = self.builds_dir / self._safe_name(name)
+        bdir = self._new_dir(name)
         if bdir.exists():
             raise ValueError("Сборка с таким названием уже существует")
         bdir.mkdir(parents=True)
@@ -80,7 +104,7 @@ class BuildManager:
         return data
 
     def update_build(self, name, **kwargs):
-        bdir = self.builds_dir / self._safe_name(name)
+        bdir = self._dir_of(name)
         cfg = bdir / "config.json"
         if not cfg.exists():
             raise ValueError("Сборка не найдена")
@@ -98,8 +122,8 @@ class BuildManager:
         if old_name == new_name:
             return self.get_build(old_name)
 
-        old_dir = self.builds_dir / self._safe_name(old_name)
-        new_dir = self.builds_dir / self._safe_name(new_name)
+        old_dir = self._dir_of(old_name)
+        new_dir = self._new_dir(new_name)
         if not old_dir.exists():
             raise ValueError("Сборка не найдена")
         if new_dir.exists():
@@ -116,7 +140,7 @@ class BuildManager:
         return data
 
     def set_icon(self, name, icon_identifier):
-        bdir = self.builds_dir / self._safe_name(name)
+        bdir = self._dir_of(name)
         if not bdir.exists():
             raise ValueError("Сборка не найдена")
             
@@ -136,7 +160,7 @@ class BuildManager:
         return self.update_build(name, category=group or "Мои сборки")
 
     def copy_build(self, name, new_name=None):
-        src = self.builds_dir / self._safe_name(name)
+        src = self._dir_of(name)
         if not src.exists():
             raise ValueError("Сборка не найдена")
 
@@ -149,7 +173,7 @@ class BuildManager:
                 i += 1
             new_name = candidate
 
-        dst = self.builds_dir / self._safe_name(new_name)
+        dst = self._new_dir(new_name)
         if dst.exists():
             raise ValueError("Сборка с таким названием уже существует")
 
@@ -164,7 +188,7 @@ class BuildManager:
         return data
 
     def delete_build(self, name):
-        bdir = self.builds_dir / self._safe_name(name)
+        bdir = self._dir_of(name)
         if bdir.exists():
             shutil.rmtree(bdir)
 

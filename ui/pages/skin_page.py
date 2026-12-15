@@ -145,6 +145,10 @@ class SkinPage(QWidget):
             skins = self.sm.list_skins()
 
         active_skin = self.config.get("active_skin")
+        if active_skin and skins and active_skin not in {s["name"] for s in skins}:
+            # Активный скин удалили или переименовали вне лаунчера: показываем первый, и он же становится активным
+            active_skin = skins[0]["name"]
+            self.config.set("active_skin", active_skin)
         current_row = 0
         for i, s in enumerate(skins):
             it = QListWidgetItem(s["name"])

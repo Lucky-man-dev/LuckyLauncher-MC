@@ -19,7 +19,8 @@ from core.i18n import I18n
 from core.yggdrasil_manager import YggdrasilManager
 
 import sys
-import json
+import os
+
 
 class LaunchWorker(QThread):
     progress = pyqtSignal(str, int)
@@ -87,7 +88,7 @@ class LaunchWorker(QThread):
             self.game_closed.emit(return_code, str(log_path))
         except Exception as e:
             import traceback
-            traceback.print_exc() # <--- Выведет полный трейсбек в консоль!
+            traceback.print_exc()
             self.error.emit(str(e))
 
 
@@ -96,12 +97,13 @@ class LoaderInstallWorker(QThread):
     finished_ok = pyqtSignal(str)
     error = pyqtSignal(str)
 
-    def __init__(self, mlm, mc_version, loader_type, loader_version):
+    def __init__(self, mlm, mc_version, loader_type, loader_version, game_dir_override=None):
         super().__init__()
         self.mlm = mlm
         self.mc_version = mc_version
         self.loader_type = loader_type
         self.loader_version = loader_version
+        self.game_dir_override = game_dir_override
         self.installed_id = None
 
     def run(self):
@@ -110,7 +112,8 @@ class LoaderInstallWorker(QThread):
                 self.mc_version,
                 self.loader_type,
                 self.loader_version,
-                progress_cb=self.progress.emit
+                progress_cb=self.progress.emit,
+                game_dir_override=self.game_dir_override
             )
             self.finished_ok.emit(self.installed_id)
         except Exception as e:
@@ -266,7 +269,7 @@ class MainWindow(QMainWindow):
                     if top: return True, 12
                     if bottom: return True, 15
 
-                if 0 <= pt.y < 56:
+                if 0 <= pt.y < self.header.height():
                     child = self.childAt(pt.x, pt.y)
                     widget = child
                     while widget is not None:
@@ -319,10 +322,6 @@ class MainWindow(QMainWindow):
             if not build:
                 QMessageBox.warning(self, "Ошибка", "Сборка не найдена")
                 return
-
-        import time
-        bm.update_build(build["name"], last_played=int(time.time()))
-        self.builds_page.refresh()
 
         jm = JavaManager()
         vm = VersionManager(self.config.game_dir, jm)
@@ -381,33 +380,19 @@ class MainWindow(QMainWindow):
             if dlg.exec_() != dlg.Accepted:
                 return
 
-        # 2. Проверяем загрузчик
+        # 2. Проверяем загрузчик (единый поиск)
         final_version = vanilla_version
         needs_install = False
 
         if loader_type != "vanilla":
             from core.mod_loader_manager import ModLoaderManager
             mlm = ModLoaderManager(vm, jm)
-            versions_dir = self.config.game_dir / "versions"
 
-            if loader_type in ["fabric", "quilt"]:
-                found = False
-                if versions_dir.exists():
-                    for d in versions_dir.iterdir():
-                        if d.is_dir() and loader_type in d.name.lower() and vanilla_version in d.name:
-                            if (d / f"{d.name}.json").exists():
-                                found = True
-                                final_version = d.name
-                                break
-                if not found:
-                    needs_install = True
+            found_id, _ = mlm.find_installed_loader(vanilla_version, loader_type, loader_version)
+            if found_id:
+                final_version = found_id
             else:
-                expected_id = f"{vanilla_version}-{loader_type}-{loader_version}"
-                expected_json = versions_dir / expected_id / f"{expected_id}.json"
-                if not expected_json.exists():
-                    needs_install = True
-                else:
-                    final_version = expected_id
+                needs_install = True
 
             if needs_install:
                 from PyQt5.QtWidgets import QProgressDialog
@@ -420,7 +405,10 @@ class MainWindow(QMainWindow):
                 dlg.setValue(0)
                 dlg.show()
 
-                worker = LoaderInstallWorker(mlm, vanilla_version, loader_type, loader_version)
+                # game_dir нужен установщику NeoForge: он кладёт universal.jar в mods сборки
+                game_dir = build.get("game_dir") or str(bm.get_build_dir(build["name"]) / "minecraft")
+                worker = LoaderInstallWorker(mlm, vanilla_version, loader_type, loader_version,
+                                             game_dir_override=game_dir)
                 worker.progress.connect(lambda msg, pct: (dlg.setLabelText(msg), dlg.setValue(pct)))
 
                 loop = QEventLoop()
@@ -432,8 +420,10 @@ class MainWindow(QMainWindow):
                 loop.exec_()
 
                 if dlg.wasCanceled() or not worker.installed_id:
+                    worker.wait(5000)
                     return
 
+                worker.wait(5000)
                 final_version = worker.installed_id
 
         # 3. Запускаем игру
@@ -493,6 +483,13 @@ class MainWindow(QMainWindow):
 
     def _on_game_started(self, proc):
         self._current_proc = proc
+        # Время игры отмечаем, когда игра действительно запустилась: отменённая установка не поднимает сборку в списке
+        try:
+            import time
+            BuildManager(self.config.app_dir).update_build(self._current_build_name, last_played=int(time.time()))
+        except Exception as e:
+            print(f"Не удалось обновить время игры: {e}")
+        self.builds_page.refresh()
         self.home_page.action_bar.set_game_running()
         self.builds_page.set_running_build(self._current_build_name)
 
@@ -509,14 +506,22 @@ class MainWindow(QMainWindow):
             except Exception:
                 err_text = "Не удалось прочитать лог."
 
-            if sys.platform == "win32":
-                import os
-                os.startfile(str(log_path))
+            # Создаём кастомное окно с кнопкой "Открыть лог"
+            msg = QMessageBox(self)
+            msg.setIcon(QMessageBox.Critical)
+            msg.setWindowTitle("Игра вылетела с ошибкой")
+            msg.setText(f"Minecraft завершился с кодом {return_code}.\n\nПоследние строки лога:\n{err_text[-1500:]}")
+            
+            btn_open = msg.addButton("Открыть полный лог", QMessageBox.ActionRole)
+            msg.addButton("Закрыть", QMessageBox.RejectRole)
+            msg.exec_()
 
-            QMessageBox.critical(
-                self, "Игра вылетела с ошибкой",
-                f"Minecraft завершился с кодом {return_code}.\n\nПоследние строки лога:\n{err_text[-1500:]}\n\nПолный лог открыт в блокноте."
-            )
+            if msg.clickedButton() == btn_open:
+                if sys.platform == "win32":
+                    try:
+                        os.startfile(str(log_path))
+                    except Exception:
+                        pass
 
     def _on_launch_error(self, error_msg):
         self._current_proc = None

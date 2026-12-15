@@ -1,29 +1,50 @@
-from pathlib import Path
 from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
                              QPushButton, QScrollArea, QFrame, QDialog, 
                              QLineEdit, QComboBox, QFormLayout, QMessageBox, 
                              QCheckBox, QMenu, QShortcut, QApplication)
-from PyQt5.QtCore import Qt, pyqtSignal, QThreadPool, QRunnable, QObject, QUrl, QTimer
+from PyQt5.QtCore import Qt, pyqtSignal, QThread, QThreadPool, QRunnable, QObject, QUrl, QTimer
 from PyQt5.QtGui import QKeySequence, QDesktopServices
 from ui.widgets.build_tile import BuildTile
 from ui.widgets.flow_layout import FlowLayout
 from ui.dialogs import RenameDialog, IconPickerDialog, GroupPickerDialog, ExportDialog, ConfirmDialog, ImportDialog
 from core.i18n import I18n
 
-class _NewBuildDialog(QDialog):
-    # Создаем сигнал для безопасной передачи данных из потока в UI
-    loader_versions_fetched = pyqtSignal(list)
 
+class _LoaderVersionsWorker(QThread):
+    """Фоновый воркер: получает список версий загрузчика для (mc_version, loader)."""
+    done = pyqtSignal(str, str, list)  # mc_version, loader_type, versions
+    failed = pyqtSignal(str, str, str)  # mc_version, loader_type, error
+
+    def __init__(self, mc_version, loader_type, parent=None):
+        super().__init__(parent)
+        self.mc_version = mc_version
+        self.loader_type = loader_type
+
+    def run(self):
+        try:
+            from core.mod_loader_manager import ModLoaderManager
+            from core.java_manager import JavaManager
+            from core.version_manager import VersionManager
+            from core.config import Config
+            vm = VersionManager(Config().game_dir, JavaManager())
+            mlm = ModLoaderManager(vm, JavaManager())
+            versions = mlm.get_available_loader_versions(self.mc_version, self.loader_type)
+            self.done.emit(self.mc_version, self.loader_type, versions)
+        except Exception as e:
+            self.failed.emit(self.mc_version, self.loader_type, str(e))
+
+
+class _NewBuildDialog(QDialog):
     def __init__(self, all_versions, parent=None):
         super().__init__(parent)
         self.setWindowTitle(I18n.tr("builds_create_title", "Новая сборка"))
         self.setFixedSize(420, 480)
         self.all_versions = all_versions
         self.filtered_versions = []
-        
-        # Подключаем сигнал к методу обновления UI
-        self.loader_versions_fetched.connect(self._populate_loader_versions)
-        
+        self._loader_worker = None
+        self._req_mc = None
+        self._req_loader = None
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 20, 20, 20)
         layout.setSpacing(10)
@@ -71,8 +92,11 @@ class _NewBuildDialog(QDialog):
         self.loader_ver_cb.setVisible(False)
         form.addRow("Версия загрузчика", self.loader_ver_cb)
         
-        self.cat_edit = QLineEdit("Мои сборки")
-        form.addRow(I18n.tr("builds_category", "Категория"), self.cat_edit)
+        self.cat_cb = QComboBox()
+        self.cat_cb.setEditable(True)
+        self.cat_cb.addItem("Мои сборки")
+        # Позже заполним существующими категориями
+        form.addRow(I18n.tr("builds_category", "Категория"), self.cat_cb)
         
         layout.addLayout(form)
         layout.addStretch()
@@ -87,7 +111,18 @@ class _NewBuildDialog(QDialog):
         row.addWidget(cancel)
         row.addWidget(ok)
         layout.addLayout(row)
-        
+
+        # Загружаем существующие категории
+        try:
+            from core.build_manager import BuildManager
+            from core.config import Config
+            bm = BuildManager(Config().app_dir)
+            for cat in bm.get_categories():
+                if cat and cat not in [self.cat_cb.itemText(i) for i in range(self.cat_cb.count())]:
+                    self.cat_cb.addItem(cat)
+        except Exception:
+            pass
+
         self._update_version_list()
 
     def _update_version_list(self):
@@ -114,45 +149,67 @@ class _NewBuildDialog(QDialog):
     def _on_loader_changed(self, text):
         if text == "vanilla":
             self.loader_ver_cb.setVisible(False)
+            self.loader_ver_cb.clear()
+            self._req_mc = None
+            self._req_loader = None
             return
-            
+
         self.loader_ver_cb.setVisible(True)
         self.loader_ver_cb.clear()
         self.loader_ver_cb.addItem("Загрузка...")
         self.loader_ver_cb.setEnabled(False)
-        
+
         mc_version = self.version_cb.currentData()
         if not mc_version:
+            self.loader_ver_cb.clear()
+            self.loader_ver_cb.addItem("Версии не найдены")
+            self.loader_ver_cb.setEnabled(True)
             return
 
-        # Используем threading для фоновой загрузки
-        import threading
-        from core.mod_loader_manager import ModLoaderManager
-        from core.java_manager import JavaManager
-        from core.version_manager import VersionManager
-        from core.config import Config
-        
-        def fetch():
-            try:
-                vm = VersionManager(Config().game_dir, JavaManager())
-                mlm = ModLoaderManager(vm, JavaManager())
-                versions = mlm.get_available_loader_versions(mc_version, text)
-                # Отправляем сигнал в главный поток
-                self.loader_versions_fetched.emit(versions)
-            except Exception as e:
-                print(f"Ошибка в потоке загрузки версий: {e}")
-                self.loader_versions_fetched.emit([])
-            
-        threading.Thread(target=fetch, daemon=True).start()
+        self._req_mc = mc_version
+        self._req_loader = text
 
-    def _populate_loader_versions(self, versions):
+        # Останавливаем предыдущий воркер (если ещё жив)
+        if self._loader_worker is not None and self._loader_worker.isRunning():
+            try:
+                self._loader_worker.done.disconnect()
+                self._loader_worker.failed.disconnect()
+            except TypeError:
+                pass
+
+        self._loader_worker = _LoaderVersionsWorker(mc_version, text, self)
+        self._loader_worker.done.connect(self._on_loader_versions)
+        self._loader_worker.failed.connect(self._on_loader_versions_failed)
+        self._loader_worker.start()
+
+    def _on_loader_versions(self, mc_version, loader_type, versions):
+        # Отбрасываем устаревший ответ (гонка)
+        if mc_version != self._req_mc or loader_type != self._req_loader:
+            return
         self.loader_ver_cb.clear()
         self.loader_ver_cb.setEnabled(True)
-        
         if versions:
             self.loader_ver_cb.addItems(versions)
         else:
             self.loader_ver_cb.addItem("Версии не найдены")
+
+    def _on_loader_versions_failed(self, mc_version, loader_type, error):
+        if mc_version != self._req_mc or loader_type != self._req_loader:
+            return
+        print(f"Ошибка загрузки версий {loader_type} для {mc_version}: {error}")
+        self.loader_ver_cb.clear()
+        self.loader_ver_cb.setEnabled(True)
+        self.loader_ver_cb.addItem("Версии не найдены")
+
+    def closeEvent(self, event):
+        if self._loader_worker is not None and self._loader_worker.isRunning():
+            try:
+                self._loader_worker.done.disconnect()
+                self._loader_worker.failed.disconnect()
+            except TypeError:
+                pass
+            self._loader_worker.wait(3000)
+        super().closeEvent(event)
 
     def values(self):
         loader_ver = ""
@@ -166,7 +223,7 @@ class _NewBuildDialog(QDialog):
             "version": self.version_cb.currentData() or "",
             "loader": self.loader_cb.currentText(),
             "loader_version": loader_ver,
-            "category": self.cat_edit.text().strip() or "Мои сборки"
+            "category": self.cat_cb.currentText().strip() or "Мои сборки"
         }
 
 
@@ -174,18 +231,24 @@ class _CategorySection(QFrame):
     build_selected = pyqtSignal(dict)
     context_menu_requested = pyqtSignal(dict, object)
     
-    def __init__(self, title, builds, show_badges, parent=None):
+    def __init__(self, title, builds, show_badges, config, parent=None):
         super().__init__(parent)
         self.setObjectName("Card")
-        self.title, self.builds, self._expanded = title, builds, True
+        self.title = title
+        self.builds = builds
         self.show_badges = show_badges
-        
+        self.config = config
+
+        # Загружаем состояние свёрнутости из конфига
+        collapsed = self.config.get("collapsed_groups", [])
+        self._expanded = title not in collapsed
+
         outer = QVBoxLayout(self)
         outer.setContentsMargins(14, 10, 14, 12)
         outer.setSpacing(8)
         
         head = QHBoxLayout()
-        self.arrow = QPushButton("▾")
+        self.arrow = QPushButton("▾" if self._expanded else "▸")
         self.arrow.setFixedSize(24, 24)
         self.arrow.setStyleSheet("background: transparent; border: none; color: #9a9aa4;")
         self.arrow.clicked.connect(self._toggle)
@@ -202,6 +265,7 @@ class _CategorySection(QFrame):
         outer.addWidget(self.grid_wrap)
         
         self._populate()
+        self.grid_wrap.setVisible(self._expanded)  # Применяем сохранённое состояние
 
     def _populate(self):
         for b in self.builds:
@@ -219,6 +283,14 @@ class _CategorySection(QFrame):
         self._expanded = not self._expanded
         self.grid_wrap.setVisible(self._expanded)
         self.arrow.setText("▾" if self._expanded else "▸")
+
+        # Сохраняем состояние в конфиг
+        collapsed = set(self.config.get("collapsed_groups", []))
+        if self._expanded:
+            collapsed.discard(self.title)
+        else:
+            collapsed.add(self.title)
+        self.config.set("collapsed_groups", list(collapsed))
 
 
 class _ExportSignals(QObject):
@@ -307,7 +379,7 @@ class BuildsPage(QWidget):
         for cat in sorted(by_cat):
             by_cat[cat].sort(key=lambda x: x.get("last_played", 0), reverse=True)
             
-            sec = _CategorySection(cat, by_cat[cat], show_badges=show_badges)
+            sec = _CategorySection(cat, by_cat[cat], show_badges=show_badges, config=self.config)
             sec.build_selected.connect(self._select)
             sec.context_menu_requested.connect(self._show_context_menu)
             self.content_layout.addWidget(sec)
@@ -488,7 +560,6 @@ class BuildsPage(QWidget):
             
             self.refresh()
             
-            # --- ИСПРАВЛЕНИЕ: РАЗНЫЕ УВЕДОМЛЕНИЯ ДЛЯ LITELOADER ---
             if vals.get("loader") == "liteloader":
                 QMessageBox.warning(
                     self, 
@@ -501,4 +572,3 @@ class BuildsPage(QWidget):
                     I18n.tr("success", "Успех"), 
                     I18n.tr("msg_build_created_download_later", "Сборка создана.\nСкачивание начнётся при первом запуске.")
                 )
-            # -------------------------------------------------------

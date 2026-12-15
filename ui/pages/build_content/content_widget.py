@@ -1,8 +1,18 @@
 """Вкладка «Содержимое» с внутренними подвкладками."""
 from pathlib import Path
 from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QTabWidget, QTableWidget, QTableWidgetItem, QHeaderView, QPushButton, QAbstractItemView, QLabel, QDialog)
-from PyQt5.QtCore import Qt, QSize, QUrl
-from PyQt5.QtGui import QIcon, QDesktopServices
+from PyQt5.QtCore import Qt, QSize, QUrl, QThread, pyqtSignal
+from PyQt5.QtGui import QIcon, QDesktopServices, QPixmap
+from ui.worker_keeper import keep_until_finished
+
+class _FetchWorker(QThread):
+    """Читает содержимое сборки (разбор jar-ов, NBT) вне интерфейса: список может собираться секунды."""
+    done = pyqtSignal(object); error = pyqtSignal(str)
+    def __init__(self, fn):
+        super().__init__(); self._fn = fn
+    def run(self):
+        try: self.done.emit(self._fn())
+        except Exception as e: self.error.emit(str(e))
 
 class _BaseContentTable(QWidget):
     columns: list = []
@@ -25,6 +35,7 @@ class _BaseContentTable(QWidget):
         for i in range(1, len(self.columns)): self.table.horizontalHeader().setSectionResizeMode(i, QHeaderView.Stretch)
         layout.addWidget(self.table, 1)
         self._loaded = False
+        self._fetch_worker = None
 
     def _effective_build(self):
         build = dict(self._build or {}); build.setdefault("game_dir", str(self.inspector.game_dir))
@@ -56,12 +67,30 @@ class _BaseContentTable(QWidget):
         except Exception: pass
         if path.is_dir(): QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
     def reload(self):
-        self._loaded = True; self.table.setRowCount(0); rows = self._fetch(); self.table.setRowCount(len(rows))
+        self._loaded = True; self.table.setRowCount(0)
+        prev = self._fetch_worker
+        if prev is not None and prev.isRunning():
+            # Быстрое переключение вкладок: устаревший ответ отбрасываем, поток не ждём
+            try: prev.done.disconnect(); prev.error.disconnect()
+            except TypeError: pass
+            keep_until_finished(prev)
+        self.table.setRowCount(1); self.table.setSpan(0, 0, 1, len(self.columns))
+        self.table.setItem(0, 0, QTableWidgetItem("Загрузка…"))
+        self._fetch_worker = _FetchWorker(self._fetch)
+        self._fetch_worker.done.connect(self._on_fetch_done); self._fetch_worker.error.connect(self._on_fetch_error)
+        self._fetch_worker.start()
+    def _on_fetch_done(self, rows):
+        if self.sender() is not self._fetch_worker: return
+        self.table.clearSpans(); self.table.setRowCount(len(rows))
         for r, row in enumerate(rows):
             for c, (text, icon) in enumerate(row):
                 item = QTableWidgetItem(str(text) if text is not None else "")
-                if icon is not None: item.setIcon(QIcon(icon))
+                if icon is not None and not icon.isNull(): item.setIcon(QIcon(QPixmap.fromImage(icon)))
                 self.table.setItem(r, c, item)
+    def _on_fetch_error(self, err):
+        if self.sender() is not self._fetch_worker: return
+        self.table.clearSpans(); self.table.setRowCount(1)
+        self.table.setItem(0, 0, QTableWidgetItem(f"Ошибка: {err}"))
     def _fetch(self): return []
 
 class ModsTable(_BaseContentTable):
@@ -93,6 +122,10 @@ class ServersTable(_BaseContentTable):
     columns = ["Картинка", "Название", "IP"]; folder_name = ""
     def __init__(self, inspector, build=None, parent=None):
         super().__init__(inspector, build, parent); self.open_btn.setText("Открыть папку сборки")
+    def _folder_path(self) -> Path:
+        # Кнопка называется «Открыть папку сборки»: это корень сборки (рядом с config.json), а не её каталог игры
+        root = Path(self.inspector.game_dir).parent
+        return root if (root / "config.json").is_file() else Path(self.inspector.game_dir)
     def _fetch(self):
         return [[("", s.get("icon")), (s["name"], None), (s["ip"], None)] for s in self.inspector.get_servers()]
 
@@ -118,4 +151,11 @@ class ContentWidget(QWidget):
         widget = self.tabs.widget(index)
         if hasattr(widget, "reload"): widget.reload()
     def refresh(self): self._on_tab_changed(self.tabs.currentIndex())
-    def stop(self): pass
+    def stop(self):
+        # Окно закрывают, пока таблицы ещё собираются: потоки не ждём, пусть закончат в стороне
+        for i in range(self.tabs.count()):
+            w = getattr(self.tabs.widget(i), "_fetch_worker", None)
+            if w is not None and w.isRunning():
+                try: w.done.disconnect(); w.error.disconnect()
+                except TypeError: pass
+                keep_until_finished(w)

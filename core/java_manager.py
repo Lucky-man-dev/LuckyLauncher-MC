@@ -1,4 +1,5 @@
 import os
+import json
 import shutil
 import subprocess
 import re
@@ -142,7 +143,33 @@ class JavaManager:
         except Exception:
             return None
 
+    def _major_from_version_json(self, mc_version: str):
+        """Требуемая Java из JSON самой версии (javaVersion.majorVersion) — для снапшотов и новых версий
+        там всегда актуально. Профиль загрузчика наследует ванильную версию через inheritsFrom. Нет JSON — None."""
+        if not isinstance(mc_version, str) or Path(mc_version).name != mc_version:
+            return None
+        try:
+            from core.config import Config
+            versions_dir = Config().game_dir / "versions"
+            path = versions_dir / mc_version / f"{mc_version}.json"
+            data = json.loads(path.read_text(encoding="utf-8"))
+            for _ in range(5):
+                java_version = data.get("javaVersion")
+                major = java_version.get("majorVersion") if isinstance(java_version, dict) else None
+                if isinstance(major, int) and major > 0:
+                    return major
+                parent = data.get("inheritsFrom")
+                if not isinstance(parent, str) or not parent:
+                    break
+                data = json.loads((versions_dir / parent / f"{parent}.json").read_text(encoding="utf-8"))
+        except Exception:
+            pass
+        return None
+
     def _required_major(self, mc_version: str) -> int:
+        from_json = self._major_from_version_json(mc_version)
+        if from_json:
+            return from_json
         try:
             clean_ver = mc_version.split("-")[0].strip()
             parts = clean_ver.split(".")

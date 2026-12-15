@@ -182,7 +182,7 @@ class SettingsPage(QWidget):
         form = QFormLayout()
         form.setSpacing(10)
         self.cf_key_edit = QLineEdit(self.config.get("curseforge_api_key", ""))
-        self.cf_key_edit.setPlaceholderText("CurseForge API key")
+        self.cf_key_edit.setPlaceholderText("Пусто — используется встроенный ключ")
         form.addRow(I18n.tr("settings_cf_key", "CurseForge API key"), self.cf_key_edit)
         l.addLayout(form)
         
