@@ -3,6 +3,8 @@ from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                              QPushButton, QPlainTextEdit)
 from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtGui import QFont, QTextCursor
+from ui.theme import load_theme
+from core.config import Config
 
 
 class JournalWidget(QWidget):
@@ -38,12 +40,15 @@ class JournalWidget(QWidget):
 
         layout.addLayout(head)
 
+        theme = load_theme(Config().get("theme", "dark"))
+
         self.text = QPlainTextEdit()
         self.text.setReadOnly(True)
         self.text.setFont(QFont("Consolas", 10))
         self.text.setStyleSheet(
-            "QPlainTextEdit { background: #0d0d10; color: #e0e0e0; "
-            "border: 1px solid #2a2a32; border-radius: 8px; padding: 8px; }")
+            f"QPlainTextEdit {{ background: {theme['bg']}; color: {theme['text']}; "
+            f"border: 1px solid {theme['border']}; border-radius: 8px; padding: 8px; }}"
+        )
         layout.addWidget(self.text, 1)
 
         self._timer = QTimer(self)
@@ -70,8 +75,7 @@ class JournalWidget(QWidget):
         self._last_mtime = mtime
 
         try:
-            with open(self.log_path, "r", encoding="utf-8",
-                      errors="replace") as f:
+            with open(self.log_path, "r", encoding="utf-8", errors="replace") as f:
                 content = f.read()
         except Exception as e:
             self.text.setPlainText(f"Не удалось прочитать лог: {e}")

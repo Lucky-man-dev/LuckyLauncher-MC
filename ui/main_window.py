@@ -11,6 +11,7 @@ from ui.pages.builds_page import BuildsPage
 from ui.pages.java_page import JavaPage
 from ui.pages.skin_page import SkinPage
 from ui.pages.settings_page import SettingsPage
+from ui.pages.about_page import AboutPage
 from core.build_manager import BuildManager
 from core.java_manager import JavaManager
 from core.version_manager import VersionManager
@@ -170,14 +171,16 @@ class MainWindow(QMainWindow):
         self.java_page = JavaPage(config)
         self.skin_page = SkinPage(config)
         self.settings_page = SettingsPage(config)
+        self.about_page = AboutPage(config)
 
         for p in (self.home_page, self.builds_page, self.java_page,
-                  self.skin_page, self.settings_page):
+                  self.skin_page, self.settings_page, self.about_page):
             self.stack.addWidget(p)
 
         self.settings_page.appearance_changed.connect(self._on_appearance_changed)
 
         self.sidebar.page_changed.connect(self._on_page)
+        self.sidebar.about_clicked.connect(self._on_about)
         self.home_page.build_selected.connect(self._on_build_selected)
         self.builds_page.build_selected.connect(self._on_build_selected)
         self.home_page.play_requested.connect(self._play)
@@ -286,6 +289,10 @@ class MainWindow(QMainWindow):
 
     def _logout(self):
         QMessageBox.information(self, "Выход", "Offline-режим: смена ника — во вкладке «Настройки».")
+
+    def _on_about(self):
+        self.stack.setCurrentWidget(self.about_page)
+        self.header.set_page_name(I18n.tr("about_title", "О лаунчере"))
 
     def _on_page(self, idx):
         self.stack.setCurrentIndex(idx)

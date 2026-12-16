@@ -2,7 +2,7 @@ import os
 from PyQt5.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton, QMenu, QAction)
 from PyQt5.QtCore import Qt, pyqtSignal, QPoint, QSize
 from PyQt5.QtGui import QPixmap, QPainter, QColor, QImage, QFont, QIcon
-from ui.assets_helper import get_asset
+from ui.assets_helper import get_asset, ASSETS_DIR
 from core.i18n import I18n
 
 def _avatar_pixmap(letter, size=32) -> QPixmap:
@@ -37,15 +37,22 @@ class Header(QFrame):
         layout.setContentsMargins(16, 0, 8, 0)
         layout.setSpacing(12)
 
-        # Логотип
-        logo = QLabel("L")
+        # Логотип (картинка из assets/images/Lucky_launcher_logo.png)
+        logo = QLabel()
         logo.setFixedSize(36, 36)
         logo.setAlignment(Qt.AlignCenter)
-        logo.setStyleSheet(
-            "background-color: #ddffff00;"
-            "color: #0a0a0a; font-size: 22px; font-weight: 800;"
-            "border-radius: 8px;"
-        )
+        logo_path = ASSETS_DIR / "images" / "Lucky_launcher_logo.png"
+        if logo_path.exists():
+            pix = QPixmap(str(logo_path)).scaled(36, 36, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            logo.setPixmap(pix)
+        else:
+            # Фоллбэк, если файла нет
+            logo.setText("L")
+            logo.setStyleSheet(
+                "background-color: #ddffff00;"
+                "color: #0a0a0a; font-size: 22px; font-weight: 800;"
+                "border-radius: 8px;"
+            )
         layout.addWidget(logo)
 
         # Название

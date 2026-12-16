@@ -123,6 +123,19 @@
         "settings_show_badge": "Show loader badge",
         "msg_build_created_download_later": "Build created.\nDownload will start on first launch.",
         "warning": "Warning",
-        "msg_liteloader_warning": "Build created.\n\n⚠️ Warning: LiteLoader is an outdated mod loader. Its official servers are down, so the game might not launch.\n\nDownload will start on first launch."
+        "msg_liteloader_warning": "Build created.\n\n⚠️ Warning: LiteLoader is an outdated mod loader. Its official servers are down, so the game might not launch.\n\nDownload will start on first launch.",
+
+        "about_title": "About",
+        "about_launcher_title": "Lucky Launcher",
+        "about_launcher_desc": "Lucky Launcher — a custom Minecraft launcher with support for all modern modloaders. Isolated instances, skin management, import/export, custom themes and more.",
+        "about_launcher_ai_note": "The project was written with the help of AI (DeepSeek) and was originally an experiment. Now it is a full-fledged launcher developed as an open sorse project.",
+        "about_studio_title": "Studio",
+        "about_studio_desc": "Lucky Apps Studio is a studio of one person (me) and an AI assistant. Together we make various projects, sometimes related to Minecraft.",
+        "about_studio_members": "Members:\n• Developer, idea, design — lucky_man\n• Code, architecture, debugging — AI assistant (DeepSeek)",
+        "about_contact_title": "Contact",
+        "about_contact_desc": "Found a bug, have an idea, or just want to write? Email me — I'll reply.",
+        "about_contact_email": "📧 luckyman.dev.minecraft@gmail.com",
+        "about_links_title": "Links",
+        "about_link_github": "GitHub"
     }
 }

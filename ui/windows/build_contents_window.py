@@ -21,7 +21,6 @@ class BuildContentsWindow(QMainWindow):
         self.setWindowTitle(f"Содержимое — {build.get('name', 'сборка')}")
         self.resize(1100, 750)
         
-        # Применяем актуальную тему
         theme = config.get("theme", "dark")
         self.setStyleSheet(get_stylesheet(theme))
         
@@ -34,30 +33,6 @@ class BuildContentsWindow(QMainWindow):
         root = QVBoxLayout(central)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
-        
-        header = QFrame()
-        header.setStyleSheet("QFrame { background: #151519; border-bottom: 1px solid #2a2a32; }")
-        header.setFixedHeight(48)
-        hlay = QHBoxLayout(header)
-        hlay.setContentsMargins(16, 6, 8, 6)
-        
-        title = QLabel(f"Содержимое — {build.get('name', '')}")
-        title.setStyleSheet("font-size: 15px; font-weight: 600; color: white; background: transparent;")
-        hlay.addWidget(title)
-        hlay.addStretch()
-        
-        fs_btn = QPushButton("⛶")
-        fs_btn.setFixedSize(32, 32)
-        fs_btn.setToolTip("Полный экран (F11)")
-        fs_btn.clicked.connect(self._toggle_fullscreen)
-        hlay.addWidget(fs_btn)
-        
-        close_btn = QPushButton("✕")
-        close_btn.setObjectName("WindowBtnClose")
-        close_btn.setFixedSize(32, 32)
-        close_btn.clicked.connect(self.close)
-        hlay.addWidget(close_btn)
-        root.addWidget(header)
         
         body = QHBoxLayout()
         body.setContentsMargins(0, 0, 0, 0)

@@ -1,6 +1,8 @@
 from pathlib import Path
 from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QLabel, QPlainTextEdit)
 from PyQt5.QtCore import QTimer
+from ui.theme import load_theme
+from core.config import Config
 
 
 class NotesWidget(QWidget):
@@ -17,16 +19,18 @@ class NotesWidget(QWidget):
         lbl.setStyleSheet("font-size: 15px; font-weight: 600;")
         layout.addWidget(lbl)
 
-        hint = QLabel(
-            "Автосохранение в notes.txt в корне сборки.")
+        hint = QLabel("Автосохранение в notes.txt в корне сборки.")
         hint.setStyleSheet("color: #9a9aa4; font-size: 11px;")
         layout.addWidget(hint)
+
+        theme = load_theme(Config().get("theme", "dark"))
 
         self.editor = QPlainTextEdit()
         self.editor.setPlaceholderText("Ваши заметки о сборке…")
         self.editor.setStyleSheet(
-            "QPlainTextEdit { background: #0d0d10; color: #e0e0e0; "
-            "border: 1px solid #2a2a32; border-radius: 8px; padding: 8px; }")
+            f"QPlainTextEdit {{ background: {theme['bg']}; color: {theme['text']}; "
+            f"border: 1px solid {theme['border']}; border-radius: 8px; padding: 8px; }}"
+        )
         layout.addWidget(self.editor, 1)
 
         self._timer = QTimer(self)
@@ -39,8 +43,7 @@ class NotesWidget(QWidget):
     def _load(self):
         if self.notes_path.is_file():
             try:
-                self.editor.setPlainText(
-                    self.notes_path.read_text(encoding="utf-8"))
+                self.editor.setPlainText(self.notes_path.read_text(encoding="utf-8"))
             except Exception:
                 pass
 
@@ -50,8 +53,7 @@ class NotesWidget(QWidget):
     def _save(self):
         try:
             self.notes_path.parent.mkdir(parents=True, exist_ok=True)
-            self.notes_path.write_text(self.editor.toPlainText(),
-                                       encoding="utf-8")
+            self.notes_path.write_text(self.editor.toPlainText(), encoding="utf-8")
         except Exception:
             pass
 
