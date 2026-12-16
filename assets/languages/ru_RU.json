@@ -256,6 +256,18 @@
         "screenshots_title": "Скриншоты",
         "screenshots_open_folder": "Открыть папку",
         "screenshots_empty": "Папка скриншотов пуста",
-        "screenshots_no_shots": "Скриншотов нет"
+        "screenshots_no_shots": "Скриншотов нет",
+
+        "nav_news": "Новости",
+        "news_title": "Новости",
+        "news_loading": "Загрузка новостей…",
+        "news_empty": "Новостей пока нет.",
+        "news_error": "Не удалось загрузить новости: {err}",
+        "news_cached_warning": "Не удалось обновить, показаны последние новости.",
+        "news_read_more": "Читать →",
+        "news_section_launcher": "Новости лаунчера",
+        "news_section_minecraft": "Minecraft",
+        "settings_news_url": "URL своей ленты новостей",
+        "settings_news_hint": "Адрес файла news.json со своими новостями (формат — examples/news.example.json). Пусто — адрес, зашитый в сборку."
     }
 }

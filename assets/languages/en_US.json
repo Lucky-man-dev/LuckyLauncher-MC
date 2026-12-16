@@ -256,6 +256,18 @@
         "screenshots_title": "Screenshots",
         "screenshots_open_folder": "Open folder",
         "screenshots_empty": "Screenshots folder is empty",
-        "screenshots_no_shots": "No screenshots"
+        "screenshots_no_shots": "No screenshots",
+
+        "nav_news": "News",
+        "news_title": "News",
+        "news_loading": "Loading news…",
+        "news_empty": "No news yet.",
+        "news_error": "Failed to load news: {err}",
+        "news_cached_warning": "Failed to refresh, showing latest news.",
+        "news_read_more": "Read more →",
+        "news_section_launcher": "Launcher news",
+        "news_section_minecraft": "Minecraft",
+        "settings_news_url": "Custom news feed URL",
+        "settings_news_hint": "URL of your news.json file (see examples/news.example.json for the format). Leave empty to use the URL baked into the build."
     }
 }

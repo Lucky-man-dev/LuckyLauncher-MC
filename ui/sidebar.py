@@ -14,7 +14,8 @@ class Sidebar(QFrame):
         ("builds", 1, "nav_builds"),
         ("java", 2, "nav_java"),
         ("skin", 3, "nav_skin"),
-        ("settings", 4, "nav_settings"),
+        ("news", 4, "nav_news"),
+        ("settings", 5, "nav_settings"),
     ]
 
     def __init__(self, parent=None):
@@ -37,7 +38,7 @@ class Sidebar(QFrame):
             btn.setProperty("icon_name", icon_name)
 
             if not get_asset("sidebar", f"{icon_name}.png"):
-                texts = {"home": "⌂", "builds": "▦", "java": "☕", "skin": "👤", "settings": "⚙"}
+                texts = {"home": "⌂", "news": "📰", "builds": "▦", "java": "☕", "skin": "👤", "settings": "⚙"}
                 btn.setText(texts.get(icon_name, ""))
                 btn.setStyleSheet("font-size: 20px;")
 

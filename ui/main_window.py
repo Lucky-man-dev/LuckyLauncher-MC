@@ -12,6 +12,7 @@ from ui.pages.java_page import JavaPage
 from ui.pages.skin_page import SkinPage
 from ui.pages.settings_page import SettingsPage
 from ui.pages.about_page import AboutPage
+from ui.pages.news_page import NewsPage
 from core.build_manager import BuildManager
 from core.java_manager import JavaManager
 from core.version_manager import VersionManager
@@ -171,10 +172,11 @@ class MainWindow(QMainWindow):
         self.java_page = JavaPage(config)
         self.skin_page = SkinPage(config)
         self.settings_page = SettingsPage(config)
+        self.news_page = NewsPage(config)
         self.about_page = AboutPage(config)
 
         for p in (self.home_page, self.builds_page, self.java_page,
-                  self.skin_page, self.settings_page, self.about_page):
+                  self.skin_page, self.news_page, self.settings_page, self.about_page):
             self.stack.addWidget(p)
 
         self.settings_page.appearance_changed.connect(self._on_appearance_changed)
@@ -302,7 +304,8 @@ class MainWindow(QMainWindow):
             I18n.tr("nav_builds", "Сборки"),
             I18n.tr("nav_java", "Java"),
             I18n.tr("nav_skin", "Скин"),
-            I18n.tr("nav_settings", "Настройки")
+            I18n.tr("nav_news", "Новости"),            
+            I18n.tr("nav_settings", "Настройки"),
         ]
         if 0 <= idx < len(page_names):
             self.header.set_page_name(page_names[idx])
