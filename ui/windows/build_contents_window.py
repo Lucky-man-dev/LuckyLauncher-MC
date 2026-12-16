@@ -6,6 +6,7 @@ from PyQt5.QtWidgets import QShortcut
 from ui.theme import get_stylesheet
 from core.instance_inspector import InstanceInspector
 from core.config import Config
+from core.i18n import I18n
 from ui.pages.build_content.journal_widget import JournalWidget
 from ui.pages.build_content.versions_widget import VersionsWidget
 from ui.pages.build_content.settings_widget import SettingsWidget
@@ -18,7 +19,7 @@ class BuildContentsWindow(QMainWindow):
         super().__init__(parent)
         self.config, self.build, self.on_changed = config, dict(build), on_changed
         self._closed = False
-        self.setWindowTitle(f"Содержимое — {build.get('name', 'сборка')}")
+        self.setWindowTitle(I18n.tr("contents_title", "Содержимое — {name}").format(name=build.get('name', 'сборка')))
         self.resize(1100, 750)
         
         theme = config.get("theme", "dark")
@@ -47,12 +48,12 @@ class BuildContentsWindow(QMainWindow):
         self.stack = QStackedWidget()
         body.addWidget(self.stack, 1)
         
-        self._add_tab("Журнал", JournalWidget(game_dir))
-        self._add_tab("Версии", VersionsWidget(self.build, self.config))
-        self._add_tab("Настройки", SettingsWidget(self.build, self.config, on_saved=self._on_build_saved))
-        self._add_tab("Заметки", NotesWidget(bdir))
-        self._add_tab("Скриншоты", ScreenshotsWidget(game_dir))
-        self._add_tab("Содержимое", ContentWidget(self.inspector, self.build))
+        self._add_tab(I18n.tr("contents_nav_journal", "Журнал"), JournalWidget(game_dir))
+        self._add_tab(I18n.tr("contents_nav_versions", "Версии"), VersionsWidget(self.build, self.config))
+        self._add_tab(I18n.tr("contents_nav_settings", "Настройки"), SettingsWidget(self.build, self.config, on_saved=self._on_build_saved))
+        self._add_tab(I18n.tr("contents_nav_notes", "Заметки"), NotesWidget(bdir))
+        self._add_tab(I18n.tr("contents_nav_screenshots", "Скриншоты"), ScreenshotsWidget(game_dir))
+        self._add_tab(I18n.tr("contents_nav_content", "Содержимое"), ContentWidget(self.inspector, self.build))
         
         self._fit_nav_width()
         self.nav.currentRowChanged.connect(self._on_nav_changed)

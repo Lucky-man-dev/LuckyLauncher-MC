@@ -4,6 +4,7 @@ from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                              QPushButton)
 from PyQt5.QtCore import Qt, QSize, QUrl
 from PyQt5.QtGui import QPixmap, QIcon, QDesktopServices
+from core.i18n import I18n
 
 
 class ScreenshotsWidget(QWidget):
@@ -17,16 +18,16 @@ class ScreenshotsWidget(QWidget):
         layout.setSpacing(8)
 
         head = QHBoxLayout()
-        lbl = QLabel("Скриншоты")
+        lbl = QLabel(I18n.tr("screenshots_title", "Скриншоты"))
         lbl.setStyleSheet("font-size: 15px; font-weight: 600;")
         head.addWidget(lbl)
         head.addStretch()
 
-        refresh = QPushButton("Обновить")
+        refresh = QPushButton(I18n.tr("content_btn_refresh", "Обновить"))
         refresh.clicked.connect(self._reload)
         head.addWidget(refresh)
 
-        open_btn = QPushButton("Открыть папку")
+        open_btn = QPushButton(I18n.tr("screenshots_open_folder", "Открыть папку"))
         open_btn.clicked.connect(self._open_folder)
         head.addWidget(open_btn)
         layout.addLayout(head)
@@ -50,7 +51,7 @@ class ScreenshotsWidget(QWidget):
     def _reload(self):
         self.list.clear()
         if not self.shots_dir.is_dir():
-            item = QListWidgetItem("Папка скриншотов пуста")
+            item = QListWidgetItem(I18n.tr("screenshots_empty", "Папка скриншотов пуста"))
             item.setFlags(Qt.NoItemFlags)
             self.list.addItem(item)
             return
@@ -59,7 +60,7 @@ class ScreenshotsWidget(QWidget):
              if f.is_file() and f.suffix.lower() in (".png", ".jpg", ".jpeg")],
             key=lambda f: f.stat().st_mtime, reverse=True)
         if not files:
-            item = QListWidgetItem("Скриншотов нет")
+            item = QListWidgetItem(I18n.tr("screenshots_no_shots", "Скриншотов нет"))
             item.setFlags(Qt.NoItemFlags)
             self.list.addItem(item)
             return
@@ -67,8 +68,7 @@ class ScreenshotsWidget(QWidget):
             pix = QPixmap(str(f))
             if pix.isNull():
                 continue
-            thumb = pix.scaled(180, 100, Qt.KeepAspectRatio,
-                               Qt.SmoothTransformation)
+            thumb = pix.scaled(180, 100, Qt.KeepAspectRatio, Qt.SmoothTransformation)
             item = QListWidgetItem(QIcon(thumb), f.name)
             item.setData(Qt.UserRole, str(f))
             item.setTextAlignment(Qt.AlignHCenter | Qt.AlignBottom)

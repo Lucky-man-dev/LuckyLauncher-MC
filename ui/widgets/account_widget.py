@@ -9,10 +9,11 @@ from ui.widgets.skin_view import SkinView
 from ui.dialogs.account_dialog import AccountDialog
 from ui.dialogs.confirm_dialog import ConfirmDialog
 from core.yggdrasil_manager import YggdrasilManager
+from core.i18n import I18n
 
 
 class _SkinFetchWorker(QThread):
-    done = pyqtSignal(QImage, str)  # image, model
+    done = pyqtSignal(QImage, str)
     error = pyqtSignal(str)
 
     def __init__(self, ym, api_url, uuid):
@@ -25,14 +26,14 @@ class _SkinFetchWorker(QThread):
         try:
             profile = self.ym.get_profile(self.api_url, self.uuid)
             if not profile or not profile.get("skin_url"):
-                self.error.emit("Скин не найден на сервере.")
+                self.error.emit(I18n.tr("account_skin_not_found", "Скин не найден на сервере."))
                 return
             r = requests.get(profile["skin_url"], timeout=15)
             r.raise_for_status()
             img = QImage()
             img.loadFromData(r.content)
             if img.isNull():
-                self.error.emit("Не удалось прочитать изображение скина.")
+                self.error.emit(I18n.tr("account_skin_read_error", "Не удалось прочитать изображение скина."))
                 return
             self.done.emit(img, profile.get("model", "classic"))
         except Exception as e:
@@ -52,7 +53,7 @@ class AccountWidget(QWidget):
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(14)
 
-        self.title = QLabel("Аккаунт")
+        self.title = QLabel(I18n.tr("account_title", "Аккаунт"))
         self.title.setObjectName("BigTitle")
         layout.addWidget(self.title)
 
@@ -67,13 +68,13 @@ class AccountWidget(QWidget):
         self.status_lbl.setObjectName("AccountStatus")
         left.addWidget(self.status_lbl)
 
-        self.login_btn = QPushButton("Войти в аккаунт")
+        self.login_btn = QPushButton(I18n.tr("account_login", "Войти в аккаунт"))
         self.login_btn.setFixedHeight(40)
         self.login_btn.setObjectName("PrimaryGreen")
         self.login_btn.clicked.connect(self._on_login)
         left.addWidget(self.login_btn)
 
-        self.logout_btn = QPushButton("Выйти")
+        self.logout_btn = QPushButton(I18n.tr("account_logout", "Выйти"))
         self.logout_btn.setFixedHeight(40)
         self.logout_btn.clicked.connect(self._on_logout)
         left.addWidget(self.logout_btn)
@@ -96,16 +97,18 @@ class AccountWidget(QWidget):
     def _update_ui(self):
         acc = self.ym.get_active()
         if acc:
-            self.status_lbl.setText(f"Вы вошли как <b>{acc['username']}</b>.")
+            self.status_lbl.setText(
+                I18n.tr("account_logged_in", "Вы вошли как <b>{name}</b>.").format(name=acc["username"])
+            )
             self.login_btn.setVisible(False)
             self.logout_btn.setVisible(True)
             self.nick_lbl.setText(acc["username"])
             self._fetch_skin(acc)
         else:
-            self.status_lbl.setText(
-                "Вы не вошли в аккаунт.\n"
-                "Скин в игре не будет отображаться, пока вы не войдёте."
-            )
+            self.status_lbl.setText(I18n.tr(
+                "account_not_logged_in",
+                "Вы не вошли в аккаунт.\nСкин в игре не будет отображаться, пока вы не войдёте."
+            ))
             self.login_btn.setVisible(True)
             self.logout_btn.setVisible(False)
             self.nick_lbl.setText("")
@@ -136,11 +139,10 @@ class AccountWidget(QWidget):
         if not acc:
             return
         cdlg = ConfirmDialog(
-            "Выход",
-            f"Вы уверены, что хотите выйти из аккаунта {acc['username']}?",
+            I18n.tr("account_logout_title", "Выход"),
+            I18n.tr("account_logout_confirm",
+                    "Вы уверены, что хотите выйти из аккаунта {name}?").format(name=acc["username"]),
             parent=self,
-            danger=True,
-            ok_text="Выйти",
         )
         if cdlg.exec_() == cdlg.Accepted:
             self.ym.logout()

@@ -5,8 +5,9 @@ from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QTableWidget,
                              QAbstractItemView, QLabel, QDialog,
                              QStackedWidget)
 from PyQt5.QtCore import Qt, QSize, QUrl, QThread, pyqtSignal
-from PyQt5.QtGui import QIcon, QDesktopServices, QPixmap
+from PyQt5.QtGui import QIcon, QDesktopServices, QPixmap, QFontMetrics
 from ui.worker_keeper import keep_until_finished
+from core.i18n import I18n
 
 
 class _FetchWorker(QThread):
@@ -41,21 +42,21 @@ class _BaseContentTable(QWidget):
 
         head = QHBoxLayout()
         head.addStretch()
-        self.open_btn = QPushButton("Открыть папку")
+        self.open_btn = QPushButton(I18n.tr("content_btn_open_folder", "Открыть папку"))
         self.open_btn.clicked.connect(self._open_folder)
         head.addWidget(self.open_btn)
-        self.download_btn = QPushButton("Скачать")
+        self.download_btn = QPushButton(I18n.tr("content_btn_download", "Скачать"))
         self.download_btn.setObjectName("PrimaryGreen")
         self.download_btn.setVisible(self.can_download)
         self.download_btn.clicked.connect(self._open_browse)
         head.addWidget(self.download_btn)
-        refresh = QPushButton("Обновить")
+        refresh = QPushButton(I18n.tr("content_btn_refresh", "Обновить"))
         refresh.clicked.connect(self.reload)
         head.addWidget(refresh)
         layout.addLayout(head)
 
         self.table = QTableWidget(0, len(self.columns))
-        self.table.setHorizontalHeaderLabels(self.columns)
+        self.table.setHorizontalHeaderLabels([I18n.tr(c, c) for c in self.columns])
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -127,7 +128,7 @@ class _BaseContentTable(QWidget):
             keep_until_finished(prev)
         self.table.setRowCount(1)
         self.table.setSpan(0, 0, 1, len(self.columns))
-        self.table.setItem(0, 0, QTableWidgetItem("Загрузка…"))
+        self.table.setItem(0, 0, QTableWidgetItem(I18n.tr("content_loading", "Загрузка…")))
         self._fetch_worker = _FetchWorker(self._fetch)
         self._fetch_worker.done.connect(self._on_fetch_done)
         self._fetch_worker.error.connect(self._on_fetch_error)
@@ -150,14 +151,16 @@ class _BaseContentTable(QWidget):
             return
         self.table.clearSpans()
         self.table.setRowCount(1)
-        self.table.setItem(0, 0, QTableWidgetItem(f"Ошибка: {err}"))
+        self.table.setItem(0, 0, QTableWidgetItem(
+            I18n.tr("content_error", "Ошибка: {err}").format(err=err)
+        ))
 
     def _fetch(self):
         return []
 
 
 class ModsTable(_BaseContentTable):
-    columns = ["Картинка", "Название", "Версия", "Источник"]
+    columns = ["content_col_picture", "content_col_name", "content_col_version", "content_col_source"]
     folder_name = "mods"
     project_type = "mod"
     can_download = True
@@ -168,7 +171,7 @@ class ModsTable(_BaseContentTable):
 
 
 class ResourcepacksTable(_BaseContentTable):
-    columns = ["Картинка", "Название", "Формат", "Источник"]
+    columns = ["content_col_picture", "content_col_name", "content_col_format", "content_col_source"]
     folder_name = "resourcepacks"
     project_type = "resourcepack"
     can_download = True
@@ -179,7 +182,7 @@ class ResourcepacksTable(_BaseContentTable):
 
 
 class ShadersTable(_BaseContentTable):
-    columns = ["Название", "Источник"]
+    columns = ["content_col_name", "content_col_source"]
     folder_name = "shaderpacks"
     project_type = "shader"
     can_download = True
@@ -195,7 +198,7 @@ class ShadersTable(_BaseContentTable):
 
 
 class WorldsTable(_BaseContentTable):
-    columns = ["Картинка", "Название", "Игровой режим", "Последняя игра"]
+    columns = ["content_col_picture", "content_col_name", "content_col_gametype", "content_col_lastplayed"]
     folder_name = "saves"
 
     def _fetch(self):
@@ -204,12 +207,12 @@ class WorldsTable(_BaseContentTable):
 
 
 class ServersTable(_BaseContentTable):
-    columns = ["Картинка", "Название", "IP"]
+    columns = ["content_col_picture", "content_col_name", "content_col_ip"]
     folder_name = ""
 
     def __init__(self, inspector, build=None, parent=None):
         super().__init__(inspector, build, parent)
-        self.open_btn.setText("Открыть папку сборки")
+        self.open_btn.setText(I18n.tr("content_btn_open_build_folder", "Открыть папку сборки"))
 
     def _folder_path(self) -> Path:
         root = Path(self.inspector.game_dir).parent
@@ -229,7 +232,6 @@ class ContentWidget(QWidget):
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(0)
 
-        # Ряд кнопок-вкладок сверху (без QTabBar)
         self.tab_row = QHBoxLayout()
         self.tab_row.setSpacing(4)
         self.tab_row.setContentsMargins(0, 0, 0, 8)
@@ -240,24 +242,24 @@ class ContentWidget(QWidget):
 
         from core.instance_inspector import HAS_NBT
         if not HAS_NBT:
-            warn = QLabel("Для просмотра миров и серверов установите nbtlib:\n  pip install nbtlib")
+            warn = QLabel(I18n.tr("content_nbt_warning",
+                                  "Для просмотра миров и серверов установите nbtlib:\n  pip install nbtlib"))
             warn.setStyleSheet("background: #2a1e1e; color: #ffb3b3; border: 1px solid #5a3030; border-radius: 8px; padding: 8px;")
             warn.setWordWrap(True)
             layout.addWidget(warn)
 
         self._buttons = []
-        self._add_tab("Моды", ModsTable(inspector, self.build))
-        self._add_tab("Ресурспаки", ResourcepacksTable(inspector, self.build))
-        self._add_tab("Шейдеры", ShadersTable(inspector, self.build))
-        self._add_tab("Миры", WorldsTable(inspector, self.build))
-        self._add_tab("Сервера", ServersTable(inspector, self.build))
+        self._add_tab(I18n.tr("content_tab_mods", "Моды"), ModsTable(inspector, self.build))
+        self._add_tab(I18n.tr("content_tab_resourcepacks", "Ресурспаки"), ResourcepacksTable(inspector, self.build))
+        self._add_tab(I18n.tr("content_tab_shaders", "Шейдеры"), ShadersTable(inspector, self.build))
+        self._add_tab(I18n.tr("content_tab_worlds", "Миры"), WorldsTable(inspector, self.build))
+        self._add_tab(I18n.tr("content_tab_servers", "Сервера"), ServersTable(inspector, self.build))
 
         # Фиксируем ширину всех кнопок по самой длинной (учёт русских/английских слов)
-        from PyQt5.QtGui import QFontMetrics
         max_w = 0
         for b in self._buttons:
             fm = QFontMetrics(b.font())
-            w = fm.horizontalAdvance(b.text()) + 40  # padding 14*2 + запас
+            w = fm.horizontalAdvance(b.text()) + 40
             max_w = max(max_w, w)
         for b in self._buttons:
             b.setMinimumWidth(max_w)

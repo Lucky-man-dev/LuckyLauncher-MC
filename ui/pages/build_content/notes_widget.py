@@ -3,6 +3,7 @@ from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QLabel, QPlainTextEdit)
 from PyQt5.QtCore import QTimer
 from ui.theme import load_theme
 from core.config import Config
+from core.i18n import I18n
 
 
 class NotesWidget(QWidget):
@@ -15,18 +16,18 @@ class NotesWidget(QWidget):
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(8)
 
-        lbl = QLabel("Заметки")
+        lbl = QLabel(I18n.tr("notes_title", "Заметки"))
         lbl.setStyleSheet("font-size: 15px; font-weight: 600;")
         layout.addWidget(lbl)
 
-        hint = QLabel("Автосохранение в notes.txt в корне сборки.")
+        hint = QLabel(I18n.tr("notes_hint", "Автосохранение в notes.txt в корне сборки."))
         hint.setStyleSheet("color: #9a9aa4; font-size: 11px;")
         layout.addWidget(hint)
 
         theme = load_theme(Config().get("theme", "dark"))
 
         self.editor = QPlainTextEdit()
-        self.editor.setPlaceholderText("Ваши заметки о сборке…")
+        self.editor.setPlaceholderText(I18n.tr("notes_placeholder", "Ваши заметки о сборке…"))
         self.editor.setStyleSheet(
             f"QPlainTextEdit {{ background: {theme['bg']}; color: {theme['text']}; "
             f"border: 1px solid {theme['border']}; border-radius: 8px; padding: 8px; }}"

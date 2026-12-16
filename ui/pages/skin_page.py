@@ -145,10 +145,6 @@ class SkinPage(QWidget):
             skins = self.sm.list_skins()
 
         active_skin = self.config.get("active_skin")
-        if active_skin and skins and active_skin not in {s["name"] for s in skins}:
-            # Активный скин удалили или переименовали вне лаунчера: показываем первый, и он же становится активным
-            active_skin = skins[0]["name"]
-            self.config.set("active_skin", active_skin)
         current_row = 0
         for i, s in enumerate(skins):
             it = QListWidgetItem(s["name"])
@@ -184,7 +180,8 @@ class SkinPage(QWidget):
     def _show_skin(self, s):
         img = QImage(s["path"])
         if img.isNull():
-            QMessageBox.warning(self, "Ошибка", "Не удалось загрузить изображение скина.")
+            QMessageBox.warning(self, I18n.tr("error", "Ошибка"),
+                                I18n.tr("skin_load_error", "Не удалось загрузить изображение скина."))
             return
         self.skin_view.set_skin(img, s.get("model", "classic"))
         self.skin_name.setText(s["name"])
@@ -240,7 +237,11 @@ class SkinPage(QWidget):
         skin_name = item.data(Qt.UserRole + 2)
         self.config.set("active_skin", skin_name)
         self._reload()
-        QMessageBox.information(self, "Готово", f"Скин «{skin_name}» применён.")
+        QMessageBox.information(
+            self,
+            I18n.tr("success", "Готово"),
+            I18n.tr("skin_applied", "Скин «{name}» применён.").format(name=skin_name),
+        )
 
     def _delete(self):
         item = self.list_widget.currentItem()
@@ -248,15 +249,20 @@ class SkinPage(QWidget):
             return
         skin_name = item.data(Qt.UserRole + 2)
         if skin_name == "default":
-            QMessageBox.warning(self, "Ошибка", "Скин по умолчанию нельзя удалить.")
+            QMessageBox.warning(self, I18n.tr("error", "Ошибка"),
+                                I18n.tr("skin_delete_default", "Скин по умолчанию нельзя удалить."))
             return
         if skin_name == self.config.get("active_skin"):
             QMessageBox.warning(
-                self, "Ошибка",
-                "Нельзя удалить активный скин. Сначала выберите другой.",
+                self, I18n.tr("error", "Ошибка"),
+                I18n.tr("skin_delete_active", "Нельзя удалить активный скин. Сначала выберите другой."),
             )
             return
-        dlg = ConfirmDialog("Удаление", f"Удалить скин «{skin_name}»?", danger=True, parent=self)
+        dlg = ConfirmDialog(
+            I18n.tr("skin_delete_title", "Удаление"),
+            I18n.tr("skin_delete_confirm", "Удалить скин «{name}»?").format(name=skin_name),
+            danger=True, parent=self,
+        )
         if dlg.exec_() != dlg.Accepted:
             return
         try:
@@ -274,11 +280,11 @@ class SkinPage(QWidget):
         self.list_widget.setCurrentItem(item)
 
         menu = QMenu(self)
-        apply_act = menu.addAction("Применить")
-        rename_act = menu.addAction("Переименовать")
-        delete_act = menu.addAction("Удалить")
+        apply_act = menu.addAction(I18n.tr("skin_apply", "Применить"))
+        rename_act = menu.addAction(I18n.tr("ctx_rename", "Переименовать"))
+        delete_act = menu.addAction(I18n.tr("ctx_delete", "Удалить"))
         menu.addSeparator()
-        folder_act = menu.addAction("Открыть папку скинов")
+        folder_act = menu.addAction(I18n.tr("skin_open_folder", "Открыть папку скинов"))
 
         action = menu.exec_(self.list_widget.mapToGlobal(pos))
         if action == apply_act:

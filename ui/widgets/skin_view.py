@@ -5,6 +5,8 @@ from PyQt5.QtGui import (QPainter, QTransform, QPolygonF, QImage,
                          QPainterPath, QColor, QPen)
 from PyQt5.QtCore import Qt, QPointF, QTimer
 
+from core.i18n import I18n
+
 
 def _box_quads(x0, y0, z0, x1, y1, z1):
     """6 граней box'а как квады в порядке TL,TR,BR,BL (извне).
@@ -195,7 +197,7 @@ class SkinView(QWidget):
             font = p.font()
             font.setPointSize(12)
             p.setFont(font)
-            p.drawText(self.rect(), Qt.AlignCenter, "Нет скина")
+            p.drawText(self.rect(), Qt.AlignCenter, I18n.tr("skin_view_empty", "Нет скина"))
             p.end()
             return
 
