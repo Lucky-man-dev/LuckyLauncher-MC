@@ -9,10 +9,7 @@ from pathlib import Path
 import requests
 
 NEWS_RSS_URL = "https://www.minecraft.net/en-us/feeds/community-content/rss"
-# Ссылка на news.json владельца лаунчера (raw GitHub или свой сайт, формат — examples/news.example.json).
-# Когда появится сайт — замените адрес здесь одной строкой и пересоберите;
-# временно адрес можно задать в настройках (ключ news_feed_url) без пересборки.
-OWNER_NEWS_URL = ""
+OWNER_NEWS_URL = "https://raw.githubusercontent.com/Lucky-man-dev/LuckyLauncher-MC/main/news.json"
 CACHE_TTL = 30 * 60  # 30 минут
 MAX_ITEMS = 25
 OWNER_MAX_ITEMS = 50

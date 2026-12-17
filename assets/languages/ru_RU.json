@@ -267,7 +267,10 @@
         "news_read_more": "Читать →",
         "news_section_launcher": "Новости лаунчера",
         "news_section_minecraft": "Minecraft",
+        "news_reader_title": "Новость",
+        "news_reader_open_site": "Открыть на сайте",        
         "settings_news_url": "URL своей ленты новостей",
         "settings_news_hint": "Адрес файла news.json со своими новостями (формат — examples/news.example.json). Пусто — адрес, зашитый в сборку."
+
     }
 }

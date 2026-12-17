@@ -1,7 +1,6 @@
 from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                              QPushButton, QScrollArea, QFrame, QSizePolicy)
-from PyQt5.QtCore import Qt, QThread, pyqtSignal, QUrl
-from PyQt5.QtGui import QDesktopServices
+from PyQt5.QtCore import Qt, QThread, pyqtSignal
 from core.i18n import I18n
 from core.news_manager import NewsManager
 
@@ -24,6 +23,7 @@ class _NewsWorker(QThread):
 class _NewsCard(QFrame):
     def __init__(self, item, parent=None):
         super().__init__(parent)
+        self.item = item
         self.setObjectName("Card")
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
 
@@ -50,8 +50,13 @@ class _NewsCard(QFrame):
             desc_lbl.setStyleSheet("font-size: 12px; opacity: 0.85;")
             layout.addWidget(desc_lbl)
 
-        link = (item.get("link") or "").strip()
-        if link.startswith(("http://", "https://")):
+        # Кнопка «Читать →» открывает диалог-читалку (а не браузер).
+        # Показываем её, если есть полный текст (text) или краткое описание (description),
+        # либо если есть ссылка (тогда в диалоге будет кнопка «Открыть на сайте»).
+        has_body = bool((item.get("text") or item.get("description") or "").strip())
+        link = (item.get("link") or item.get("url") or "").strip()
+        has_link = link.startswith(("http://", "https://"))
+        if has_body or has_link:
             btn = QPushButton(I18n.tr("news_read_more", "Читать →"))
             btn.setCursor(Qt.PointingHandCursor)
             btn.setStyleSheet(
@@ -59,8 +64,13 @@ class _NewsCard(QFrame):
                 "text-align: left; padding: 0; font-size: 12px; }"
                 "QPushButton:hover { color: #4cd964; }"
             )
-            btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(link)))
+            btn.clicked.connect(self._open_reader)
             layout.addWidget(btn)
+
+    def _open_reader(self):
+        from ui.dialogs.news_reader_dialog import NewsReaderDialog
+        dlg = NewsReaderDialog(self.item, self)
+        dlg.exec_()
 
 
 class NewsPage(QWidget):

@@ -267,6 +267,8 @@
         "news_read_more": "Read more →",
         "news_section_launcher": "Launcher news",
         "news_section_minecraft": "Minecraft",
+        "news_reader_title": "News",
+        "news_reader_open_site": "Open on website",
         "settings_news_url": "Custom news feed URL",
         "settings_news_hint": "URL of your news.json file (see examples/news.example.json for the format). Leave empty to use the URL baked into the build."
     }
