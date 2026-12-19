@@ -140,6 +140,7 @@
         "settings_theme": "Theme:",
         "settings_cf_key": "CurseForge API key",
         "settings_auto_detect": "Auto-detect",
+        "settings_double_click_launch": "Launch build on double click",
         "settings_cf_hint": "Get key: <a href='https://console.curseforge.com/' style='color: #7ee8b0;'>console.curseforge.com</a> → API Keys.\nModrinth works without a key.",
         
         "theme_custom": "Custom",

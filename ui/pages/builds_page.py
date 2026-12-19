@@ -1,3 +1,4 @@
+from pathlib import Path
 from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
                              QPushButton, QScrollArea, QFrame, QDialog, 
                              QLineEdit, QComboBox, QFormLayout, QMessageBox, 
@@ -12,8 +13,8 @@ from core.i18n import I18n
 
 class _LoaderVersionsWorker(QThread):
     """Фоновый воркер: получает список версий загрузчика для (mc_version, loader)."""
-    done = pyqtSignal(str, str, list)  # mc_version, loader_type, versions
-    failed = pyqtSignal(str, str, str)  # mc_version, loader_type, error
+    done = pyqtSignal(str, str, list)
+    failed = pyqtSignal(str, str, str)
 
     def __init__(self, mc_version, loader_type, parent=None):
         super().__init__(parent)
@@ -90,12 +91,11 @@ class _NewBuildDialog(QDialog):
         
         self.loader_ver_cb = QComboBox()
         self.loader_ver_cb.setVisible(False)
-        form.addRow("Версия загрузчика", self.loader_ver_cb)
+        form.addRow(I18n.tr("builds_loader_version", "Версия загрузчика"), self.loader_ver_cb)
         
         self.cat_cb = QComboBox()
         self.cat_cb.setEditable(True)
         self.cat_cb.addItem("Мои сборки")
-        # Позже заполним существующими категориями
         form.addRow(I18n.tr("builds_category", "Категория"), self.cat_cb)
         
         layout.addLayout(form)
@@ -111,7 +111,7 @@ class _NewBuildDialog(QDialog):
         row.addWidget(cancel)
         row.addWidget(ok)
         layout.addLayout(row)
-
+        
         # Загружаем существующие категории
         try:
             from core.build_manager import BuildManager
@@ -169,7 +169,6 @@ class _NewBuildDialog(QDialog):
         self._req_mc = mc_version
         self._req_loader = text
 
-        # Останавливаем предыдущий воркер (если ещё жив)
         if self._loader_worker is not None and self._loader_worker.isRunning():
             try:
                 self._loader_worker.done.disconnect()
@@ -183,7 +182,6 @@ class _NewBuildDialog(QDialog):
         self._loader_worker.start()
 
     def _on_loader_versions(self, mc_version, loader_type, versions):
-        # Отбрасываем устаревший ответ (гонка)
         if mc_version != self._req_mc or loader_type != self._req_loader:
             return
         self.loader_ver_cb.clear()
@@ -229,8 +227,9 @@ class _NewBuildDialog(QDialog):
 
 class _CategorySection(QFrame):
     build_selected = pyqtSignal(dict)
+    build_double_clicked = pyqtSignal(dict)
     context_menu_requested = pyqtSignal(dict, object)
-    
+
     def __init__(self, title, builds, show_badges, config, parent=None):
         super().__init__(parent)
         self.setObjectName("Card")
@@ -239,52 +238,51 @@ class _CategorySection(QFrame):
         self.show_badges = show_badges
         self.config = config
 
-        # Загружаем состояние свёрнутости из конфига
         collapsed = self.config.get("collapsed_groups", [])
         self._expanded = title not in collapsed
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(14, 10, 14, 12)
         outer.setSpacing(8)
-        
+
         head = QHBoxLayout()
         self.arrow = QPushButton("▾" if self._expanded else "▸")
         self.arrow.setFixedSize(24, 24)
         self.arrow.setStyleSheet("background: transparent; border: none; color: #9a9aa4;")
         self.arrow.clicked.connect(self._toggle)
         head.addWidget(self.arrow)
-        
+
         lbl = QLabel(title)
         lbl.setStyleSheet("font-size: 14px; font-weight: 600;")
         head.addWidget(lbl)
         head.addStretch()
         outer.addLayout(head)
-        
+
         self.grid_wrap = QWidget()
         self.grid_layout = FlowLayout(self.grid_wrap, margin=0, h_spacing=10, v_spacing=10)
         outer.addWidget(self.grid_wrap)
-        
+
         self._populate()
-        self.grid_wrap.setVisible(self._expanded)  # Применяем сохранённое состояние
+        self.grid_wrap.setVisible(self._expanded)
 
     def _populate(self):
         for b in self.builds:
             tile = BuildTile(b, show_badges_globally=self.show_badges)
             tile.clicked.connect(self.build_selected.emit)
+            tile.double_clicked.connect(self.build_double_clicked.emit)
             tile.context_menu_requested.connect(self.context_menu_requested.emit)
             self.grid_layout.addWidget(tile)
-            
+
         if not self.builds:
             empty = QLabel(I18n.tr("builds_empty_cat", "Пусто"))
             empty.setStyleSheet("opacity: 0.6; font-size: 12px;")
             self.grid_layout.addWidget(empty)
-            
+
     def _toggle(self):
         self._expanded = not self._expanded
         self.grid_wrap.setVisible(self._expanded)
         self.arrow.setText("▾" if self._expanded else "▸")
 
-        # Сохраняем состояние в конфиг
         collapsed = set(self.config.get("collapsed_groups", []))
         if self._expanded:
             collapsed.discard(self.title)
@@ -303,7 +301,7 @@ class _ExportWorker(QRunnable):
         super().__init__()
         self.bm, self.name, self.fmt, self.path = bm, name, fmt, path
         self.signals = _ExportSignals()
-        
+
     def run(self):
         try:
             from core.export_manager import ExportManager
@@ -315,35 +313,36 @@ class _ExportWorker(QRunnable):
 
 class BuildsPage(QWidget):
     build_selected = pyqtSignal(dict)
+    build_double_clicked = pyqtSignal(dict)
     launch_requested = pyqtSignal(dict)
     stop_requested = pyqtSignal()
-    
+
     def __init__(self, config, parent=None):
         super().__init__(parent)
         self.config, self._versions, self._running_build = config, None, None
-        
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(14)
-        
+
         head = QHBoxLayout()
         title = QLabel(I18n.tr("builds_title", "Сборки"))
         title.setObjectName("BigTitle")
         head.addWidget(title)
         head.addStretch()
-        
+
         import_btn = QPushButton(I18n.tr("builds_import", "Импортировать сборку"))
         import_btn.setFixedHeight(36)
         import_btn.clicked.connect(self._import_build)
         head.addWidget(import_btn)
-        
+
         new_btn = QPushButton(I18n.tr("builds_new", "+ Новая сборка"))
         new_btn.setObjectName("PrimaryGreen")
         new_btn.setFixedHeight(36)
         new_btn.clicked.connect(self._new_build)
         head.addWidget(new_btn)
         layout.addLayout(head)
-        
+
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         content = QWidget()
@@ -354,7 +353,7 @@ class BuildsPage(QWidget):
         self.content_layout.addStretch(1)
         scroll.setWidget(content)
         layout.addWidget(scroll, 1)
-        
+
         QShortcut(QKeySequence("Ctrl+V"), self, activated=self._paste_build)
         QShortcut(QKeySequence("Ctrl+C"), self, activated=self._copy_selected)
         self.refresh()
@@ -366,44 +365,50 @@ class BuildsPage(QWidget):
         from core.build_manager import BuildManager
         builds = BuildManager(self.config.app_dir).list_builds()
         show_badges = self.config.get("show_badges", True)
-        
+
         while self.content_layout.count():
             item = self.content_layout.takeAt(0)
             w = item.widget()
             if w: w.deleteLater()
-            
+
         by_cat = {}
         for b in builds:
             by_cat.setdefault(b.get("category", "Мои сборки"), []).append(b)
-            
+
         for cat in sorted(by_cat):
             by_cat[cat].sort(key=lambda x: x.get("last_played", 0), reverse=True)
-            
+
             sec = _CategorySection(cat, by_cat[cat], show_badges=show_badges, config=self.config)
             sec.build_selected.connect(self._select)
+            sec.build_double_clicked.connect(self._on_double_clicked)
             sec.context_menu_requested.connect(self._show_context_menu)
             self.content_layout.addWidget(sec)
-            
+
         if not builds:
             empty = QLabel(I18n.tr("builds_no_builds", "Сборок пока нет. Нажмите «+ Новая сборка»."))
             empty.setStyleSheet("opacity: 0.6; padding: 20px;")
             self.content_layout.addWidget(empty)
-            
+
         self.content_layout.addStretch(1)
 
     def _select(self, build):
         self.config.set("selected_build", build["name"])
         self.build_selected.emit(build)
 
+    def _on_double_clicked(self, build):
+        self.config.set("selected_build", build["name"])
+        self.build_selected.emit(build)
+        self.build_double_clicked.emit(build)
+
     def _show_context_menu(self, build, global_pos):
         menu = QMenu(self)
         is_running = (self._running_build == build["name"])
-        
-        if is_running: 
+
+        if is_running:
             menu.addAction(I18n.tr("ctx_stop", "■ Остановить"), lambda: self.stop_requested.emit())
-        else: 
+        else:
             menu.addAction(I18n.tr("ctx_launch", "▶ Запустить"), lambda: self.launch_requested.emit(build))
-            
+
         menu.addSeparator()
         menu.addAction(I18n.tr("ctx_rename", "Переименовать"), lambda: self._rename_build(build))
         menu.addAction(I18n.tr("ctx_icon", "Выбрать иконку"), lambda: self._pick_icon(build))
@@ -431,23 +436,23 @@ class BuildsPage(QWidget):
         dlg = RenameDialog(build["name"], names, self)
         if dlg.exec_() != QDialog.Accepted: return
         try: bm.rename_build(build["name"], dlg.value())
-        except Exception as e: 
+        except Exception as e:
             QMessageBox.critical(self, I18n.tr("error", "Ошибка"), str(e))
             return
-        if self.config.get("selected_build") == build["name"]: 
+        if self.config.get("selected_build") == build["name"]:
             self.config.set("selected_build", dlg.value())
         self.refresh()
 
     def _pick_icon(self, build):
         dlg = IconPickerDialog(build.get("icon") or None, self)
         if dlg.exec_() != QDialog.Accepted: return
-        
+
         icon_value = dlg.value()
         if icon_value:
             self._bm().set_icon(build["name"], icon_value)
         else:
             self._bm().set_icon(build["name"], None)
-            
+
         self.refresh()
 
     def _pick_group(self, build):
@@ -455,14 +460,14 @@ class BuildsPage(QWidget):
         dlg = GroupPickerDialog(build.get("category", "Мои сборки"), bm.get_categories(), self)
         if dlg.exec_() != QDialog.Accepted: return
         try: bm.set_group(build["name"], dlg.value())
-        except Exception as e: 
+        except Exception as e:
             QMessageBox.critical(self, I18n.tr("error", "Ошибка"), str(e))
             return
         self.refresh()
 
     def _open_folder(self, build):
         bdir = self._bm().get_build_dir(build["name"])
-        if not bdir.exists(): 
+        if not bdir.exists():
             QMessageBox.warning(self, I18n.tr("error", "Ошибка"), "Папка сборки не найдена")
             return
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(bdir)))
@@ -485,11 +490,11 @@ class BuildsPage(QWidget):
         src_name = InstanceClipboard.take()
         if not src_name: return
         bm = self._bm()
-        if not bm.get_build(src_name): 
+        if not bm.get_build(src_name):
             InstanceClipboard.clear()
             return
         try: bm.copy_build(src_name)
-        except Exception as e: 
+        except Exception as e:
             QMessageBox.critical(self, I18n.tr("error", "Ошибка"), str(e))
             return
         self.refresh()
@@ -523,7 +528,7 @@ class BuildsPage(QWidget):
         dlg = ConfirmDialog(I18n.tr("ctx_delete", "Удалить"), f"Удалить сборку «{build['name']}»?", danger=True, parent=self)
         if dlg.exec_() != QDialog.Accepted: return
         self._bm().delete_build(build["name"])
-        if self.config.get("selected_build") == build["name"]: 
+        if self.config.get("selected_build") == build["name"]:
             self.config.set("selected_build", None)
         self.refresh()
 
@@ -531,7 +536,7 @@ class BuildsPage(QWidget):
         dlg = ImportDialog(self.config, self)
         if dlg.exec_() != QDialog.Accepted: return
         data = dlg.imported_build()
-        if data: 
+        if data:
             self.config.set("selected_build", data["name"])
             self.build_selected.emit(data)
         self.refresh()
@@ -542,33 +547,33 @@ class BuildsPage(QWidget):
                 from core.version_manager import VersionManager
                 from core.java_manager import JavaManager
                 self._versions = VersionManager(self.config.game_dir, JavaManager()).list_versions(release_only=False)
-            except Exception as e: 
+            except Exception as e:
                 QMessageBox.critical(self, I18n.tr("error", "Ошибка"), f"Не удалось получить список версий: {e}")
                 return
-                
+
         dlg = _NewBuildDialog(self._versions, self)
         if dlg.exec_() == QDialog.Accepted:
             vals = dlg.values()
-            if not vals["version"]: 
+            if not vals["version"]:
                 QMessageBox.warning(self, I18n.tr("error", "Ошибка"), "Выберите версию из списка!")
                 return
-            try: 
+            try:
                 self._bm().create_build(**vals)
-            except Exception as e: 
+            except Exception as e:
                 QMessageBox.critical(self, I18n.tr("error", "Ошибка"), str(e))
                 return
-            
+
             self.refresh()
-            
+
             if vals.get("loader") == "liteloader":
                 QMessageBox.warning(
-                    self, 
-                    I18n.tr("warning", "Внимание"), 
+                    self,
+                    I18n.tr("warning", "Внимание"),
                     I18n.tr("msg_liteloader_warning", "Сборка создана.\n\n⚠️ Внимание: LiteLoader — устаревший загрузчик. Его официальные сервера давно не работают, поэтому игра может не запуститься.")
                 )
             else:
                 QMessageBox.information(
-                    self, 
-                    I18n.tr("success", "Успех"), 
+                    self,
+                    I18n.tr("success", "Успех"),
                     I18n.tr("msg_build_created_download_later", "Сборка создана.\nСкачивание начнётся при первом запуске.")
                 )

@@ -39,7 +39,6 @@ class SettingsPage(QWidget):
         msg_box.setIcon(QMessageBox.Information)
         
         btn_restart = msg_box.addButton(I18n.tr("btn_restart", "Перезапустить"), QMessageBox.AcceptRole)
-        btn_later = msg_box.addButton(I18n.tr("btn_later", "Позже"), QMessageBox.RejectRole)
         
         msg_box.exec_()
         
@@ -68,6 +67,12 @@ class SettingsPage(QWidget):
         self.mem_spin.setSuffix(" MB")
         self.mem_spin.setValue(int(self.config.get("memory", 2048)))
         form.addRow(I18n.tr("settings_memory", "Память по умолчанию"), self.mem_spin)
+
+        self.cb_double_click = QCheckBox(
+            I18n.tr("settings_double_click_launch", "Запускать сборку по двойному клику")
+        )
+        self.cb_double_click.setChecked(self.config.get("double_click_launch", True))
+        form.addRow("", self.cb_double_click)
 
         l.addLayout(form)
         l.addStretch()
@@ -184,20 +189,13 @@ class SettingsPage(QWidget):
         self.cf_key_edit = QLineEdit(self.config.get("curseforge_api_key", ""))
         self.cf_key_edit.setPlaceholderText("Пусто — используется встроенный ключ")
         form.addRow(I18n.tr("settings_cf_key", "CurseForge API key"), self.cf_key_edit)
-        self.news_url_edit = QLineEdit(self.config.get("news_feed_url", ""))
-        self.news_url_edit.setPlaceholderText("Пусто — адрес, зашитый в сборку")
-        form.addRow(I18n.tr("settings_news_url", "URL своей ленты новостей"), self.news_url_edit)
         l.addLayout(form)
-        
+
         hint = QLabel(I18n.tr("settings_cf_hint", "Получить ключ: <a href='https://console.curseforge.com/' style='color: #7ee8b0;'>console.curseforge.com</a> → API Keys.\nModrinth работает без ключа."))
         hint.setOpenExternalLinks(True)
         hint.setWordWrap(True)
         hint.setStyleSheet("opacity: 0.7; font-size: 11px;")
         l.addWidget(hint)
-        news_hint = QLabel(I18n.tr("settings_news_hint", "Адрес файла news.json со своими новостями (формат — examples/news.example.json). Пусто — адрес, зашитый в сборку."))
-        news_hint.setWordWrap(True)
-        news_hint.setStyleSheet("opacity: 0.7; font-size: 11px;")
-        l.addWidget(news_hint)
         l.addStretch()
 
         save = QPushButton(I18n.tr("btn_save", "Сохранить"))
@@ -211,6 +209,7 @@ class SettingsPage(QWidget):
         self.config.set("username", self.username_edit.text().strip() or "Player")
         self.config.set("memory", self.mem_spin.value())
         QMessageBox.information(self, I18n.tr("success", "Успех"), I18n.tr("msg_saved", "Сохранено"))
+        self.config.set("double_click_launch", self.cb_double_click.isChecked())
 
     def _save_java(self):
         self.config.set("java_path", self.java_path_edit.text().strip() or None)
@@ -223,7 +222,6 @@ class SettingsPage(QWidget):
 
     def _save_integrations(self):
         self.config.set("curseforge_api_key", self.cf_key_edit.text().strip())
-        self.config.set("news_feed_url", self.news_url_edit.text().strip())
         QMessageBox.information(self, I18n.tr("success", "Успех"), I18n.tr("msg_saved", "Сохранено"))
 
     def _pick_java(self):

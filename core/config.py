@@ -36,6 +36,7 @@ class Config:
             "active_account": None,
             "active_skin": None,
             "authlib_injector_path": None,
+            "double_click_launch": True,
             "collapsed_groups": []
         }
 

@@ -189,6 +189,7 @@ class MainWindow(QMainWindow):
         self.home_page.stop_requested.connect(self._stop_launch)
 
         self.builds_page.launch_requested.connect(self._play)
+        self.builds_page.build_double_clicked.connect(self._on_build_double_clicked)
         self.builds_page.stop_requested.connect(self._stop_launch)
 
         self._on_page(0)
@@ -317,6 +318,15 @@ class MainWindow(QMainWindow):
 
     def _on_build_selected(self, build):
         self.home_page.refresh()
+
+    def _on_build_double_clicked(self, build):
+        # Выбор уже сделан в BuildsPage._on_double_clicked.
+        # Переход на главную и запуск — только если включено в настройках.
+        if not self.config.get("double_click_launch", True):
+            return
+        self.sidebar.select(0)
+        self._on_page(0)
+        self._play(build)
 
     def _play(self, build=None):
         if self._launch_worker and self._launch_worker.isRunning(): return

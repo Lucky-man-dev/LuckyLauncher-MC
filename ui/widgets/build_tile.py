@@ -114,7 +114,7 @@ def get_build_icon_pixmap(build: dict, show_badges_globally=True) -> QPixmap:
 
 
 def _wrap_text(text: str, max_width: int, fm: QFontMetrics) -> str:
-    """Вручную разбивает текст на строки с символами \n, если он не влезает."""
+    """Вручную разбивает текст на строки с символами \\n, если он не влезает."""
     words = text.split()
     lines = []
     current_line = ""
@@ -124,7 +124,7 @@ def _wrap_text(text: str, max_width: int, fm: QFontMetrics) -> str:
             if current_line:
                 lines.append(current_line)
                 current_line = ""
-            
+
             chunk = ""
             for char in word:
                 if fm.horizontalAdvance(chunk + char) <= max_width:
@@ -154,6 +154,7 @@ class BuildTile(QFrame):
     TILE_WIDTH = 90  # ширина плитки: отсюда же считается ширина текста названия
 
     clicked = pyqtSignal(dict)
+    double_clicked = pyqtSignal(dict)
     context_menu_requested = pyqtSignal(dict, object)
 
     def __init__(self, build: dict, show_badges_globally=True, parent=None):
@@ -182,7 +183,7 @@ class BuildTile(QFrame):
 
         fm = QFontMetrics(name_lbl.font())
         available_width = self.TILE_WIDTH - 9 - 9 - 4
-        
+
         processed_name = _wrap_text(raw_name, available_width, fm)
         name_lbl.setText(processed_name)
 
@@ -190,7 +191,7 @@ class BuildTile(QFrame):
         base_height = 84 + 9 + 6 + 8
         text_height = lines * fm.lineSpacing()
         extra = (lines - 2) * (fm.lineSpacing() // 2) if lines > 2 else 0
-        
+
         total_height = base_height + text_height + extra
         self.setFixedSize(self.TILE_WIDTH, total_height)
 
@@ -200,6 +201,11 @@ class BuildTile(QFrame):
         if event.button() == Qt.LeftButton:
             self.clicked.emit(self.build)
         super().mousePressEvent(event)
+
+    def mouseDoubleClickEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            self.double_clicked.emit(self.build)
+        super().mouseDoubleClickEvent(event)
 
     def contextMenuEvent(self, event):
         self.context_menu_requested.emit(self.build, event.globalPos())
